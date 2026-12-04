@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Threading;
@@ -18,6 +19,8 @@ public partial class MainWindow
         Interacting,
         // 由滑鼠控制視窗位置。
         Dragging,
+        // 久未互動後打瞌睡，只顯示 Sleepy 圖；停止眨眼與漫遊，點擊或拖曳叫醒。
+        Sleeping,
         // 視窗隱藏或最小化；所有計時器停止。
         Suspended
     }
@@ -25,18 +28,26 @@ public partial class MainWindow
     private enum InteractionKind
     {
         Click,
-        Wave
+        Wave,
+        // 被點擊叫醒。暫以 Happy 代替睡眼惺忪的素材。
+        WakeUp
     }
 
+    // 沒有點擊或拖曳超過這段時間，就進入 Sleeping。
+    private static readonly TimeSpan SleepDelay = TimeSpan.FromMinutes(5);
     private static readonly TimeSpan ClickReactionDuration = TimeSpan.FromSeconds(3);
     private static readonly TimeSpan WaveDuration = TimeSpan.FromSeconds(2.5);
 
     private readonly DispatcherTimer _interactionTimer = new();
+    private readonly DispatcherTimer _sleepTimer = new();
+    // 距離上次互動（滑鼠按下）的時間。漫遊與滑鼠移動不算互動。
+    private readonly Stopwatch _inactivityClock = Stopwatch.StartNew();
     private PetState _state = PetState.Suspended;
 
     private void InitializePetState()
     {
         _interactionTimer.Tick += InteractionTimer_Tick;
+        _sleepTimer.Tick += SleepTimer_Tick;
 
         Loaded += (_, _) => SyncWindowAvailability();
         IsVisibleChanged += (_, _) => SyncWindowAvailability();
@@ -67,6 +78,8 @@ public partial class MainWindow
         }
         else if (available && _state == PetState.Suspended)
         {
+            // 叫回後從睜眼待機重新計時，不會立刻睡著。
+            _inactivityClock.Restart();
             TransitionTo(PetState.Idle);
         }
     }
@@ -92,6 +105,7 @@ public partial class MainWindow
             case PetState.Idle:
                 PauseIdleBlink();
                 _roamingTimer.Stop();
+                _sleepTimer.Stop();
                 break;
 
             case PetState.Walking:
@@ -108,6 +122,7 @@ public partial class MainWindow
                 break;
 
             case PetState.Dragging:
+            case PetState.Sleeping:
             case PetState.Suspended:
                 break;
         }
@@ -122,10 +137,16 @@ public partial class MainWindow
                 ResetPetScale();
                 StartIdleBlink();
                 StartRoamingCountdown();
+                StartSleepCountdown();
                 break;
 
             case PetState.Walking:
                 EnterWalking();
+                break;
+
+            case PetState.Sleeping:
+                PetImage.Source = _sleepySprite;
+                ResetPetScale();
                 break;
 
             case PetState.Interacting:
@@ -161,6 +182,13 @@ public partial class MainWindow
                 ResetPetScale();
                 _interactionTimer.Interval = WaveDuration;
                 break;
+
+            case InteractionKind.WakeUp:
+                PetImage.Source = _happySprite;
+                PlayClickAnimation();
+                ShowSpeechBubble("唔…主人？");
+                _interactionTimer.Interval = ClickReactionDuration;
+                break;
         }
 
         // 連續點擊時重算到期時間。
@@ -178,6 +206,38 @@ public partial class MainWindow
         {
             _interactionTimer.Stop();
         }
+    }
+
+    // Idle：依距離上次互動的時間計算還要多久睡著。走路期間計時器停止，
+    // 走完回到 Idle 時重新計算，所以漫遊不會重置睡意。
+    private void StartSleepCountdown()
+    {
+        TimeSpan remaining = SleepDelay - _inactivityClock.Elapsed;
+
+        _sleepTimer.Stop();
+        _sleepTimer.Interval = remaining > TimeSpan.Zero
+            ? remaining
+            : TimeSpan.FromMilliseconds(1);
+        _sleepTimer.Start();
+    }
+
+    private void SleepTimer_Tick(object? sender, EventArgs e)
+    {
+        _sleepTimer.Stop();
+
+        if (_state != PetState.Idle)
+        {
+            return;
+        }
+
+        // 滑鼠按下判定期間或剛互動過，就重新計算剩餘時間。
+        if (_isPressPending || _inactivityClock.Elapsed < SleepDelay)
+        {
+            StartSleepCountdown();
+            return;
+        }
+
+        TransitionTo(PetState.Sleeping);
     }
 
     private void ShowSpeechBubble(string text)
@@ -204,6 +264,8 @@ public partial class MainWindow
 
         e.Handled = true;
 
+        // 點擊與拖曳都從按下開始，算作互動。
+        _inactivityClock.Restart();
         _pressStartPosition = e.GetPosition(this);
         _isPressPending = PetImage.CaptureMouse();
 
@@ -262,7 +324,11 @@ public partial class MainWindow
 
         if (stayedWithinThreshold && releasedInsideImage)
         {
-            TransitionTo(PetState.Interacting, InteractionKind.Click);
+            TransitionTo(
+                PetState.Interacting,
+                _state == PetState.Sleeping
+                    ? InteractionKind.WakeUp
+                    : InteractionKind.Click);
         }
         else
         {
@@ -281,12 +347,15 @@ public partial class MainWindow
         }
     }
 
-    // 沒有構成點擊或拖曳：有進行中的反應就等它結束，否則回 Idle 並重新計時。
+    // 沒有構成點擊或拖曳：有進行中的反應就等它結束，睡著就繼續睡，
+    // 否則回 Idle 並重新計時。
     private void FinishPressWithoutClick()
     {
         EndPress();
 
-        if (_state != PetState.Interacting && _state != PetState.Suspended)
+        if (_state != PetState.Interacting &&
+            _state != PetState.Sleeping &&
+            _state != PetState.Suspended)
         {
             TransitionTo(PetState.Idle);
         }
