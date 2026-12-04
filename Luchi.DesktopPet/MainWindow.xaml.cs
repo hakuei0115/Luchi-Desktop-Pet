@@ -28,6 +28,7 @@ namespace Luchi.DesktopPet
         public MainWindow()
         {
             InitializeComponent();
+            ApplySize(keepFootPosition: false);
 
             _idleSprite = InitializeIdleBlink();
 

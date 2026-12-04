@@ -35,6 +35,8 @@ internal sealed class PetSettings
 
     public WalkSpeed WalkSpeed { get; set; } = WalkSpeed.Medium;
 
+    public PetSize Size { get; set; } = PetSize.Normal;
+
     // 待機多久後嘗試漫遊（秒），在範圍內隨機。
     [JsonIgnore]
     public (double Min, double Max) RoamingIdleSeconds =>

@@ -13,7 +13,7 @@
         WindowStartupLocation="CenterScreen"
         Closed="Window_Closed">
 
-    <Grid>
+    <Grid x:Name="RootGrid">
         <Grid.RowDefinitions>
             <RowDefinition Height="80" />
             <RowDefinition Height="300" />

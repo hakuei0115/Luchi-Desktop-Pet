@@ -24,6 +24,15 @@ public partial class MainWindow
         ("快", WalkSpeed.Fast)
     ];
 
+    private static readonly (string Label, PetSize Value)[] SizeChoices =
+    [
+        ("小（75%）", PetSize.Small),
+        ("中（100%）", PetSize.Normal),
+        ("大（125%）", PetSize.Large),
+        ("特大（150%）", PetSize.XLarge),
+        ("超大（200%）", PetSize.Huge)
+    ];
+
     private Action _syncTraySettings = () => { };
 
     private void SetRoamingEnabled(bool enabled)
@@ -73,8 +82,28 @@ public partial class MainWindow
             speedItem.Items.Add(item);
         }
 
+        var sizeItem = new MenuItem { Header = "角色大小" };
+        var sizeItems = new List<(MenuItem Item, PetSize Value)>();
+
+        foreach (var (label, value) in SizeChoices)
+        {
+            var item = new MenuItem { Header = label, IsCheckable = true };
+            sizeItems.Add((item, value));
+            sizeItem.Items.Add(item);
+        }
+
         void Sync()
         {
+            double workHeight = WorkAreaHeightDip();
+
+            foreach (var (item, value) in sizeItems)
+            {
+                item.IsChecked = value == _settings.Size;
+                item.Visibility = PetSizing.IsAvailable(value, workHeight)
+                    ? System.Windows.Visibility.Visible
+                    : System.Windows.Visibility.Collapsed;
+            }
+
             roamingItem.IsChecked = _settings.RoamingEnabled;
 
             foreach (var (item, value) in frequencyItems)
@@ -109,9 +138,19 @@ public partial class MainWindow
             };
         }
 
+        foreach (var (item, value) in sizeItems)
+        {
+            item.Click += (_, _) =>
+            {
+                SetPetSize(value);
+                Sync();
+            };
+        }
+
         SettingsMenuItem.Items.Add(roamingItem);
         SettingsMenuItem.Items.Add(frequencyItem);
         SettingsMenuItem.Items.Add(speedItem);
+        SettingsMenuItem.Items.Add(sizeItem);
         SettingsMenuItem.SubmenuOpened += (_, _) => Sync();
         Sync();
     }
@@ -148,8 +187,27 @@ public partial class MainWindow
             speedItem.DropDownItems.Add(item);
         }
 
+        var sizeItem = new Forms.ToolStripMenuItem("角色大小");
+        var sizeItems =
+            new List<(Forms.ToolStripMenuItem Item, PetSize Value)>();
+
+        foreach (var (label, value) in SizeChoices)
+        {
+            var item = new Forms.ToolStripMenuItem(label);
+            sizeItems.Add((item, value));
+            sizeItem.DropDownItems.Add(item);
+        }
+
         void Sync()
         {
+            double workHeight = WorkAreaHeightDip();
+
+            foreach (var (item, value) in sizeItems)
+            {
+                item.Checked = value == _settings.Size;
+                item.Visible = PetSizing.IsAvailable(value, workHeight);
+            }
+
             roamingItem.Checked = _settings.RoamingEnabled;
 
             foreach (var (item, value) in frequencyItems)
@@ -184,9 +242,19 @@ public partial class MainWindow
             };
         }
 
+        foreach (var (item, value) in sizeItems)
+        {
+            item.Click += (_, _) =>
+            {
+                SetPetSize(value);
+                Sync();
+            };
+        }
+
         settingsItem.DropDownItems.Add(roamingItem);
         settingsItem.DropDownItems.Add(frequencyItem);
         settingsItem.DropDownItems.Add(speedItem);
+        settingsItem.DropDownItems.Add(sizeItem);
 
         _syncTraySettings = Sync;
         Sync();

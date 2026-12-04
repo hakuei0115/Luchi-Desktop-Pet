@@ -144,8 +144,8 @@ public partial class MainWindow
         if (_state == PetState.Idle)
         {
             double scale = bounds.Width / ActualWidth;
-            int distance = (int)Math.Round(Random.Shared.Next(MinRoamingDistance, MaxRoamingDistance + 1) * scale);
-            int minimumDistance = (int)Math.Round(MinRoamingDistance * scale);
+            int distance = (int)Math.Round(Random.Shared.Next(MinRoamingDistance, MaxRoamingDistance + 1) * scale * SizeFactor);
+            int minimumDistance = (int)Math.Round(MinRoamingDistance * scale * SizeFactor);
             int targetX = RoamingGeometry.SelectRoamingTarget(bounds, workArea, distance, minimumDistance, Random.Shared.Next(2) == 0);
             int targetY = Math.Clamp(bounds.Top, workArea.Top, workArea.Bottom - bounds.Height);
             var destination = new Drawing.Point(targetX, targetY);
@@ -157,7 +157,7 @@ public partial class MainWindow
             }
 
             double travelDistance = double.Hypot(targetX - bounds.Left, targetY - bounds.Top);
-            double duration = travelDistance / (_settings.WalkSpeedPixelsPerSecond * scale);
+            double duration = travelDistance / (_settings.WalkSpeedPixelsPerSecond * scale * SizeFactor);
             _roamingMotion = new RoamingMotion(bounds, destination, duration, screen.DeviceName);
             TransitionTo(PetState.Walking);
             return;

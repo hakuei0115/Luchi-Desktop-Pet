@@ -32,6 +32,7 @@ public sealed class PetSettingsTests : IDisposable
         Assert.True(settings.RoamingEnabled);
         Assert.Equal(RoamingFrequency.Medium, settings.RoamingFrequency);
         Assert.Equal(WalkSpeed.Medium, settings.WalkSpeed);
+        Assert.Equal(PetSize.Normal, settings.Size);
         Assert.Equal((8d, 20d), settings.RoamingIdleSeconds);
         Assert.Equal(90, settings.WalkSpeedPixelsPerSecond);
     }
@@ -83,7 +84,8 @@ public sealed class PetSettingsTests : IDisposable
         {
             RoamingEnabled = false,
             RoamingFrequency = RoamingFrequency.High,
-            WalkSpeed = WalkSpeed.Fast
+            WalkSpeed = WalkSpeed.Fast,
+            Size = PetSize.XLarge
         }.Save(SettingsPath);
 
         var loaded = PetSettings.Load(SettingsPath);
@@ -91,6 +93,18 @@ public sealed class PetSettingsTests : IDisposable
         Assert.False(loaded.RoamingEnabled);
         Assert.Equal(RoamingFrequency.High, loaded.RoamingFrequency);
         Assert.Equal(WalkSpeed.Fast, loaded.WalkSpeed);
+        Assert.Equal(PetSize.XLarge, loaded.Size);
+    }
+
+    [Fact]
+    public void Load_OldFileWithoutSize_UsesNormal()
+    {
+        WriteRaw("{ \"WalkSpeed\": \"Fast\" }");
+
+        var loaded = PetSettings.Load(SettingsPath);
+
+        Assert.Equal(WalkSpeed.Fast, loaded.WalkSpeed);
+        Assert.Equal(PetSize.Normal, loaded.Size);
     }
 
     [Fact]
