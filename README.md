@@ -65,7 +65,7 @@ xUnit 單元測試，涵蓋不需要開視窗的邏輯：`PetSettings` 的讀寫
 | --- | --- |
 | `MainWindow.PetState.cs` | 有限狀態機：`Idle`、`Walking`、`Interacting`、`Dragging`、`Reading`、`Sad`、`Sleeping`、`Suspended`。所有狀態切換都經過 `TransitionTo`，計時器回呼先檢查目前狀態。滑鼠事件也在這裡 |
 | `MainWindow.Roaming.cs` | 漫遊：路線選擇、Win32 移動視窗、DPI 與工作區邊界處理、途中停頓 |
-| `MainWindow.WalkAnimation.cs` | 走路影格（向左走是向右影格的水平翻轉） |
+| `MainWindow.WalkAnimation.cs` | 走路影格（向右、向左各 5 格，向左是專用影格） |
 | `MainWindow.IdleBlink.cs` | 待機眨眼 |
 | `MainWindow.Settings.cs`、`PetSettings.cs` | 設定選單與 JSON 設定檔 |
 | `MainWindow.xaml(.cs)` | 視窗、系統匣、右鍵選單 |
@@ -89,7 +89,6 @@ xUnit 單元測試，涵蓋不需要開視窗的邏輯：`PetSettings` 的讀寫
 
 ## 已知限制
 
-- 向左走是向右影格的翻轉，頭髮分邊和蝴蝶結位置會左右對調。
 - 角色大小目前固定，沒有設定選項。
 - 尚未支援開機自動啟動。
 - 狀態機、動畫與視窗行為沒有自動化測試，驗收以 Windows Release 手動檢查為主。

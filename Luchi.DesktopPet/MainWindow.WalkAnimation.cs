@@ -9,10 +9,15 @@ public partial class MainWindow
     private const int WalkFrameIntervalMs = 120;
     private const double WalkCharacterHeight = 1330;
     private const double WalkAnchorX = 515;
-    private const double WalkMirrorAxisX = 140;
+    // 向左走的專用影格已對齊向右影格的鏡像（同尺寸 1086x1448），
+    // 所以錨點 X 是 WalkAnchorX 的鏡像位置。
+    private const int WalkImageWidth = 1086;
+    private const double WalkAnchorXLeft = WalkImageWidth - WalkAnchorX;
 
     // 腳底（最低不透明像素）的 Y 座標，依 walk-1 ~ walk-5 順序。
     private static readonly int[] WalkFootY = [1388, 1362, 1342, 1368, 1356];
+    // 向左走影格（walk-left-1 ~ 5）的腳底 Y 座標。
+    private static readonly int[] WalkFootYLeft = [1382, 1372, 1346, 1368, 1367];
 
     private readonly DispatcherTimer _walkTimer = new();
     private ImageSource[] _walkFramesRight = [];
@@ -34,7 +39,12 @@ public partial class MainWindow
                 1448,
                 WalkFootY[i] - WalkCharacterHeight,
                 new Point(WalkAnchorX, WalkFootY[i]));
-            _walkFramesLeft[i] = Mirror(_walkFramesRight[i]);
+            _walkFramesLeft[i] = PetSpriteFactory.Create(
+                $"Assets/luchi-walk-left-{i + 1}.png",
+                1086,
+                1448,
+                WalkFootYLeft[i] - WalkCharacterHeight,
+                new Point(WalkAnchorXLeft, WalkFootYLeft[i]));
         }
 
         _walkTimer.Interval = TimeSpan.FromMilliseconds(WalkFrameIntervalMs);
@@ -49,20 +59,6 @@ public partial class MainWindow
                 _walkTimer.Stop();
             }
         };
-    }
-
-    // 以畫布中線水平翻轉；腳底錨點位於中線上，翻轉後位置不變。
-    private static ImageSource Mirror(ImageSource sprite)
-    {
-        var group = new DrawingGroup
-        {
-            Transform = new ScaleTransform(-1, 1, WalkMirrorAxisX, 0)
-        };
-        group.Children.Add(((DrawingImage)sprite).Drawing);
-
-        var result = new DrawingImage(group);
-        result.Freeze();
-        return result;
     }
 
     private void StartWalkAnimation(bool movingRight)
