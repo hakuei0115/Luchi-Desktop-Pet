@@ -135,7 +135,7 @@ public partial class MainWindow
         Forms.Screen screen = Forms.Screen.FromHandle(window);
         Drawing.Rectangle workArea = screen.WorkingArea;
 
-        if (!CanRoamWithinWorkArea(bounds, workArea))
+        if (!RoamingGeometry.CanRoamWithinWorkArea(bounds, workArea))
         {
             RetryRoaming();
             return;
@@ -146,7 +146,7 @@ public partial class MainWindow
             double scale = bounds.Width / ActualWidth;
             int distance = (int)Math.Round(Random.Shared.Next(MinRoamingDistance, MaxRoamingDistance + 1) * scale);
             int minimumDistance = (int)Math.Round(MinRoamingDistance * scale);
-            int targetX = SelectRoamingTarget(bounds, workArea, distance, minimumDistance, Random.Shared.Next(2) == 0);
+            int targetX = RoamingGeometry.SelectRoamingTarget(bounds, workArea, distance, minimumDistance, Random.Shared.Next(2) == 0);
             int targetY = Math.Clamp(bounds.Top, workArea.Top, workArea.Bottom - bounds.Height);
             var destination = new Drawing.Point(targetX, targetY);
 
@@ -187,7 +187,7 @@ public partial class MainWindow
         int y = (int)Math.Round(motion.Start.Top + (motion.Destination.Y - motion.Start.Top) * progress);
         var next = new Drawing.Point(x, y);
         if (screen.DeviceName != motion.MonitorName || bounds.Size != motion.Start.Size ||
-            !IsRoamingStepAllowed(bounds, workArea, next, motion.Destination))
+            !RoamingGeometry.IsRoamingStepAllowed(bounds, workArea, next, motion.Destination))
         {
             TransitionTo(PetState.Idle);
             return;
@@ -229,48 +229,6 @@ public partial class MainWindow
         {
             StartRoamingCountdown();
         }
-    }
-
-    private static bool CanRoamWithinWorkArea(Drawing.Rectangle bounds, Drawing.Rectangle workArea) =>
-        bounds.Width > 0 && bounds.Width <= workArea.Width && bounds.Height > 0 &&
-        bounds.Height <= workArea.Height &&
-        workArea.IntersectsWith(bounds);
-
-    private static bool IsRoamingStepAllowed(
-        Drawing.Rectangle bounds, Drawing.Rectangle workArea, Drawing.Point next, Drawing.Point destination)
-    {
-        int leftLimit = workArea.Left;
-        int rightLimit = workArea.Right - bounds.Width;
-        int topLimit = workArea.Top;
-        int bottomLimit = workArea.Bottom - bounds.Height;
-
-        // A partly clipped window can step inward before it fully reenters the work area.
-        return workArea.Contains(new Drawing.Rectangle(destination, bounds.Size)) &&
-            next.X >= Math.Min(bounds.Left, leftLimit) && next.X <= Math.Max(bounds.Left, rightLimit) &&
-            next.Y >= Math.Min(bounds.Top, topLimit) && next.Y <= Math.Max(bounds.Top, bottomLimit);
-    }
-
-    private static int SelectRoamingTarget(
-        Drawing.Rectangle bounds, Drawing.Rectangle workArea, int distance, int minimumDistance, bool preferLeft)
-    {
-        int leftLimit = workArea.Left;
-        int rightLimit = workArea.Right - bounds.Width;
-        if (bounds.Left < leftLimit)
-        {
-            return Math.Clamp(bounds.Left + distance, leftLimit, rightLimit);
-        }
-
-        if (bounds.Left > rightLimit)
-        {
-            return Math.Clamp(bounds.Left - distance, leftLimit, rightLimit);
-        }
-
-        int left = Math.Max(leftLimit, bounds.Left - distance);
-        int right = Math.Min(rightLimit, bounds.Left + distance);
-        int preferred = preferLeft ? left : right;
-        int other = preferLeft ? right : left;
-        int available = Math.Abs(preferred - bounds.Left);
-        return available < minimumDistance && Math.Abs(other - bounds.Left) > available ? other : preferred;
     }
 
     private readonly record struct RoamingMotion(

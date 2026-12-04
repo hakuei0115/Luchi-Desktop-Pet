@@ -13,6 +13,14 @@ dotnet run --project Luchi.DesktopPet -c Release
 
 也可以用 Visual Studio 開啟 `Luchi-Desktop-Pet.slnx` 直接執行。執行檔在 `Luchi.DesktopPet\bin\Release\net10.0-windows\Luchi.DesktopPet.exe`，圖片已內嵌在執行檔內，不需要另外複製素材。
 
+## 測試
+
+```powershell
+dotnet test Luchi.DesktopPet.Tests
+```
+
+xUnit 單元測試，涵蓋不需要開視窗的邏輯：`PetSettings` 的讀寫、預設值與損毀檔案處理，以及 `RoamingGeometry` 的邊界與路線選擇。狀態機、動畫與視窗行為沒有自動化測試，仍以 Windows Release 手動驗收為主。
+
 ## 操作方式
 
 | 操作 | 反應 |
@@ -61,6 +69,7 @@ dotnet run --project Luchi.DesktopPet -c Release
 | `MainWindow.IdleBlink.cs` | 待機眨眼 |
 | `MainWindow.Settings.cs`、`PetSettings.cs` | 設定選單與 JSON 設定檔 |
 | `MainWindow.xaml(.cs)` | 視窗、系統匣、右鍵選單 |
+| `RoamingGeometry.cs` | 漫遊的路線規則（邊界、目標位置），都是純函式 |
 | `PetSpriteFactory.cs` | 把素材統一校準到 280×280 畫布 |
 
 常用調整都是檔案開頭的常數：睡意階梯（`ReadingDelay`、`SadDelay`、`SleepDelay`）、連點生氣門檻（`AngryClickCount`、`AngryClickWindow`）、停頓機率（`WalkPauseChance`）。
@@ -83,4 +92,4 @@ dotnet run --project Luchi.DesktopPet -c Release
 - 角色大小目前固定，沒有設定選項。
 - 叫醒時暫用 Happy 代替睡眼惺忪的素材。
 - 尚未支援開機自動啟動。
-- 沒有自動化測試，驗收以 Windows Release 手動檢查為主。
+- 狀態機、動畫與視窗行為沒有自動化測試，驗收以 Windows Release 手動檢查為主。

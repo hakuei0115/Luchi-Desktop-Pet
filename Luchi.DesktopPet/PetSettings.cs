@@ -62,14 +62,17 @@ internal sealed class PetSettings
             "Luchi",
             "settings.json");
 
-    public static PetSettings Load()
+    // path 預設為 %AppData%\Luchi\settings.json；測試時可指定其他路徑。
+    public static PetSettings Load(string? path = null)
     {
+        path ??= FilePath;
+
         try
         {
-            if (File.Exists(FilePath))
+            if (File.Exists(path))
             {
                 var settings = JsonSerializer.Deserialize<PetSettings>(
-                    File.ReadAllText(FilePath),
+                    File.ReadAllText(path),
                     JsonOptions);
 
                 if (settings is not null)
@@ -88,13 +91,15 @@ internal sealed class PetSettings
         return new PetSettings();
     }
 
-    public void Save()
+    public void Save(string? path = null)
     {
+        path ??= FilePath;
+
         try
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             File.WriteAllText(
-                FilePath,
+                path,
                 JsonSerializer.Serialize(this, JsonOptions));
         }
         catch (Exception ex) when (
