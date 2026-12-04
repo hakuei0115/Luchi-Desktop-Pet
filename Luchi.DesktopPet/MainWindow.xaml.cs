@@ -48,6 +48,7 @@ namespace Luchi.DesktopPet
                     ScheduleIdleBlink();
                 }
             };
+            InitializeRoaming();
 
             _bubbleTimer.Tick += BubbleTimer_Tick;
 
@@ -73,7 +74,7 @@ namespace Luchi.DesktopPet
             ResetPetScale();
 
             PetImage.Source = _idleSprite;
-            ScheduleIdleBlink();
+            ResumeIdleActivities();
         }
 
         private void PreviewIdleMenuItem_Click(
@@ -89,6 +90,7 @@ namespace Luchi.DesktopPet
             RoutedEventArgs e)
         {
             EndPress();
+            StopRoaming();
             PauseIdleBlink();
             HideSpeechBubble();
             ResetPetScale();
@@ -193,8 +195,14 @@ namespace Luchi.DesktopPet
 
             e.Handled = true;
 
+            ScheduleRoaming();
             _pressStartPosition = e.GetPosition(this);
             _isPressPending = PetImage.CaptureMouse();
+
+            if (!_isPressPending)
+            {
+                ResumeIdleActivities();
+            }
         }
 
         private void PetImage_MouseMove(
@@ -209,6 +217,7 @@ namespace Luchi.DesktopPet
             if (e.LeftButton != MouseButtonState.Pressed)
             {
                 EndPress();
+                ResumeIdleActivities();
                 return;
             }
 
@@ -252,13 +261,21 @@ namespace Luchi.DesktopPet
             {
                 ShowClickReaction();
             }
+            else
+            {
+                ResumeIdleActivities();
+            }
         }
 
         private void PetImage_LostMouseCapture(
             object sender,
             MouseEventArgs e)
         {
-            _isPressPending = false;
+            if (_isPressPending)
+            {
+                _isPressPending = false;
+                ResumeIdleActivities();
+            }
         }
 
         private bool HasReachedDragThreshold(Point currentPosition)
@@ -368,6 +385,7 @@ namespace Luchi.DesktopPet
 
         private void Window_Closed(object? sender, EventArgs e)
         {
+            StopRoaming();
             EndPress();
             ResetPetScale();
 

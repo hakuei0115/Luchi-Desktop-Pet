@@ -52,6 +52,7 @@ public partial class MainWindow
             !IsVisible ||
             WindowState == WindowState.Minimized ||
             _isDraggingPet ||
+            _roamingMotion.HasValue ||
             !ReferenceEquals(PetImage.Source, _idleSprite))
         {
             return;
@@ -83,6 +84,7 @@ public partial class MainWindow
     private void DragPetWithBlinkPaused()
     {
         _isDraggingPet = true;
+        ScheduleRoaming();
         PauseIdleBlink();
 
         try
@@ -92,7 +94,8 @@ public partial class MainWindow
         finally
         {
             _isDraggingPet = false;
-            ScheduleIdleBlink();
+            EndPress();
+            ResumeIdleActivities();
         }
     }
 }
