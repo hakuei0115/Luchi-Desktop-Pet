@@ -17,7 +17,7 @@ public partial class MainWindow
         Walking,
         // 播放互動反應（Happy 與氣泡、揮手），到期後回到 Idle。
         Interacting,
-        // 由滑鼠控制視窗位置。
+        // 由滑鼠控制視窗位置，顯示 Surprised。
         Dragging,
         // 久未互動後打瞌睡，只顯示 Sleepy 圖；停止眨眼與漫遊，點擊或拖曳叫醒。
         Sleeping,
@@ -154,7 +154,7 @@ public partial class MainWindow
                 break;
 
             case PetState.Dragging:
-                PetImage.Source = _idleSprite;
+                PetImage.Source = _surprisedSprite;
                 ResetPetScale();
                 break;
 
