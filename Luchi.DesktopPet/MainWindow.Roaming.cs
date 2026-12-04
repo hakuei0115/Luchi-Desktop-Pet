@@ -9,7 +9,15 @@ namespace Luchi.DesktopPet;
 
 public partial class MainWindow
 {
-    private static readonly TimeSpan RoamingIdleDelay = TimeSpan.FromSeconds(10);
+    // 待機多久後嘗試漫遊：在範圍內隨機。
+    private const double MinRoamingIdleSeconds = 8;
+    private const double MaxRoamingIdleSeconds = 20;
+    // 每次走路有機會在途中停下來一次，站著不動 1～2 秒再繼續。
+    private const double WalkPauseChance = 0.3;
+    private const double MinWalkPauseSeconds = 1;
+    private const double MaxWalkPauseSeconds = 2;
+    private const double MinWalkPauseProgress = 0.3;
+    private const double MaxWalkPauseProgress = 0.7;
     private static readonly TimeSpan RoamingFrameInterval = TimeSpan.FromMilliseconds(16);
     private const int MinRoamingDistance = 120;
     private const int MaxRoamingDistance = 220;
@@ -22,6 +30,11 @@ public partial class MainWindow
     private readonly DispatcherTimer _roamingTimer = new();
     private readonly Stopwatch _roamingClock = new();
     private RoamingMotion? _roamingMotion;
+    // 途中停頓：預定停下的進度（無則為 -1）、是否正在停頓、停頓開始時間與長度。
+    private double _walkPauseAt = -1;
+    private bool _walkPaused;
+    private long _walkPauseStarted;
+    private TimeSpan _walkPauseDuration;
 
     private void InitializeRoaming()
     {
@@ -33,7 +46,10 @@ public partial class MainWindow
     private void StartRoamingCountdown()
     {
         _roamingTimer.Stop();
-        _roamingTimer.Interval = RoamingIdleDelay;
+        _roamingTimer.Interval = TimeSpan.FromSeconds(
+            Random.Shared.NextDouble() *
+                (MaxRoamingIdleSeconds - MinRoamingIdleSeconds) +
+            MinRoamingIdleSeconds);
         _roamingTimer.Start();
     }
 
@@ -48,6 +64,13 @@ public partial class MainWindow
             TransitionTo(PetState.Idle);
             return;
         }
+
+        _walkPaused = false;
+        _walkPauseAt = Random.Shared.NextDouble() < WalkPauseChance
+            ? MinWalkPauseProgress +
+                Random.Shared.NextDouble() *
+                    (MaxWalkPauseProgress - MinWalkPauseProgress)
+            : -1;
 
         _roamingClock.Restart();
         _roamingTimer.Interval = RoamingFrameInterval;
@@ -145,6 +168,19 @@ public partial class MainWindow
             return;
         }
 
+        // 停頓中：時間到才恢復走路，路程計時（_roamingClock）在停頓期間暫停。
+        if (_walkPaused)
+        {
+            if (Stopwatch.GetElapsedTime(_walkPauseStarted) < _walkPauseDuration)
+            {
+                return;
+            }
+
+            _walkPaused = false;
+            _roamingClock.Start();
+            StartWalkAnimation(motion.Destination.X > motion.Start.Left);
+        }
+
         double progress = Math.Min(1, _roamingClock.Elapsed.TotalSeconds / motion.DurationSeconds);
         int x = (int)Math.Round(motion.Start.Left + (motion.Destination.X - motion.Start.Left) * progress);
         int y = (int)Math.Round(motion.Start.Top + (motion.Destination.Y - motion.Start.Top) * progress);
@@ -166,6 +202,19 @@ public partial class MainWindow
         if (progress >= 1)
         {
             TransitionTo(PetState.Idle);
+        }
+        else if (_walkPauseAt >= 0 && progress >= _walkPauseAt)
+        {
+            // 走到預定位置：停下來站一下，畫面回到睜眼待機圖。
+            _walkPauseAt = -1;
+            _walkPaused = true;
+            _walkPauseStarted = Stopwatch.GetTimestamp();
+            _walkPauseDuration = TimeSpan.FromSeconds(
+                MinWalkPauseSeconds +
+                Random.Shared.NextDouble() *
+                    (MaxWalkPauseSeconds - MinWalkPauseSeconds));
+            _roamingClock.Stop();
+            StopWalkAnimation();
         }
     }
 
