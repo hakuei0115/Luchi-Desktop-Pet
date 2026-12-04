@@ -22,6 +22,11 @@
     <None Remove="Assets\luchi-idle-open-1.png" />
     <None Remove="Assets\luchi-idle-open-2.png" />
     <None Remove="Assets\luchi-Idle.png" />
+    <None Remove="Assets\luchi-walk-1.png" />
+    <None Remove="Assets\luchi-walk-2.png" />
+    <None Remove="Assets\luchi-walk-3.png" />
+    <None Remove="Assets\luchi-walk-4.png" />
+    <None Remove="Assets\luchi-walk-5.png" />
   </ItemGroup>
 
   <ItemGroup>
@@ -44,6 +49,21 @@
       <CopyToOutputDirectory>Never</CopyToOutputDirectory>
     </Resource>
     <Resource Include="Assets\luchi-Idle.png">
+      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+    </Resource>
+    <Resource Include="Assets\luchi-walk-1.png">
+      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+    </Resource>
+    <Resource Include="Assets\luchi-walk-2.png">
+      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+    </Resource>
+    <Resource Include="Assets\luchi-walk-3.png">
+      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+    </Resource>
+    <Resource Include="Assets\luchi-walk-4.png">
+      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+    </Resource>
+    <Resource Include="Assets\luchi-walk-5.png">
       <CopyToOutputDirectory>Never</CopyToOutputDirectory>
     </Resource>
   </ItemGroup>

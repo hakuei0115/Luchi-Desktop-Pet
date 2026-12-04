@@ -27,6 +27,7 @@ public partial class MainWindow
 
     private void InitializeRoaming()
     {
+        InitializeWalkAnimation();
         _roamingTimer.Tick += RoamingTimer_Tick;
         ContentRendered += (_, _) =>
         {
@@ -63,6 +64,7 @@ public partial class MainWindow
         _roamingTimer.Stop();
         _roamingMotion = null;
         _roamingClock.Reset();
+        StopWalkAnimation();
     }
 
     private void ResumeIdleActivities()
@@ -132,6 +134,11 @@ public partial class MainWindow
             }
 
             PauseIdleBlink();
+            if (destination.X > bounds.Left)
+            {
+                StartWalkAnimation();
+            }
+
             double travelDistance = double.Hypot(targetX - bounds.Left, targetY - bounds.Top);
             double duration = travelDistance / (RoamingSpeed * scale);
             _roamingMotion = new RoamingMotion(bounds, destination, duration, screen.DeviceName);
