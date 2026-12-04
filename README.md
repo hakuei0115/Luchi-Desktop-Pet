@@ -19,7 +19,7 @@ dotnet run --project Luchi.DesktopPet -c Release
 dotnet test Luchi.DesktopPet.Tests
 ```
 
-xUnit 單元測試，涵蓋不需要開視窗的邏輯：`PetSettings` 的讀寫、預設值與損毀檔案處理，`RoamingGeometry` 的邊界與路線選擇，`IdleLadder` 的久未互動階梯、`ClickReactionPolicy` 的連點生氣規則，以及 `HourlyWavePolicy` 的整點揮手規則。狀態機、動畫與視窗行為沒有自動化測試，仍以 Windows Release 手動驗收為主。
+xUnit 單元測試，涵蓋不需要開視窗的邏輯：`PetSettings` 的讀寫、預設值與損毀檔案處理，`RoamingGeometry` 的邊界與路線選擇，`IdleLadder` 的久未互動階梯、`ClickReactionPolicy` 的連點生氣規則，`HourlyWavePolicy` 的整點揮手規則，以及 `PetStateMachine` 的狀態轉換（按下、點擊、拖曳、叫回、睡意階梯、整點揮手）。畫面、動畫與視窗行為沒有自動化測試，仍以 Windows Release 手動驗收為主。
 
 ## 操作方式
 
@@ -63,7 +63,8 @@ xUnit 單元測試，涵蓋不需要開視窗的邏輯：`PetSettings` 的讀寫
 
 | 檔案 | 內容 |
 | --- | --- |
-| `MainWindow.PetState.cs` | 有限狀態機：`Idle`、`Walking`、`Interacting`、`Dragging`、`Reading`、`Sad`、`Sleeping`、`Suspended`。所有狀態切換都經過 `TransitionTo`，計時器回呼先檢查目前狀態。滑鼠事件也在這裡 |
+| `PetStateMachine.cs`、`SystemPetClock.cs` | 有限狀態機的規則：`Idle`、`Walking`、`Interacting`、`Dragging`、`Reading`、`Sad`、`Sleeping`、`Suspended`。所有狀態切換都經過 `TransitionTo`，依序呼叫執行端的 `ExitState`、`EnterState`。不依賴視窗，時間由 `IPetClock` 提供 |
+| `MainWindow.PetState.cs` | 狀態機的執行端：狀態進出時的圖片、氣泡、計時器，以及把滑鼠與計時器事件轉交給狀態機 |
 | `MainWindow.Roaming.cs` | 漫遊：路線選擇、Win32 移動視窗、DPI 與工作區邊界處理、途中停頓 |
 | `MainWindow.WalkAnimation.cs` | 走路影格（向右、向左各 5 格，向左是專用影格） |
 | `MainWindow.IdleBlink.cs` | 待機眨眼 |
@@ -91,4 +92,4 @@ xUnit 單元測試，涵蓋不需要開視窗的邏輯：`PetSettings` 的讀寫
 
 - 角色大小目前固定，沒有設定選項。
 - 尚未支援開機自動啟動。
-- 狀態機、動畫與視窗行為沒有自動化測試，驗收以 Windows Release 手動檢查為主。
+- 畫面、動畫與視窗行為沒有自動化測試，驗收以 Windows Release 手動檢查為主。

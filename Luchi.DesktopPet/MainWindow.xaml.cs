@@ -11,7 +11,6 @@ namespace Luchi.DesktopPet
     public partial class MainWindow : Window
     {
         private Point _pressStartPosition;
-        private bool _isPressPending;
         private readonly ImageSource _idleSprite;
         private readonly ImageSource _happySprite;
         private readonly ImageSource _waveSprite;

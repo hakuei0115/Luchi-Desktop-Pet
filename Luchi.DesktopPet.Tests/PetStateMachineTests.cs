@@ -1,0 +1,547 @@
+namespace Luchi.DesktopPet.Tests;
+
+public class PetStateMachineTests
+{
+    // 假的視窗與時鐘：記錄狀態進出，時間由測試控制。
+    private sealed class Harness : IPetHost, IPetClock
+    {
+        public Harness()
+        {
+            Machine = new PetStateMachine(
+                this,
+                this,
+                IdleLadder.Default,
+                new ClickReactionPolicy(5, TimeSpan.FromSeconds(3)),
+                new HourlyWavePolicy(Now));
+        }
+
+        public PetStateMachine Machine { get; }
+
+        public List<string> Log { get; } = [];
+
+        public bool IsWindowAvailable { get; set; } = true;
+
+        public TimeSpan SinceLastInteraction { get; set; }
+
+        public DateTime Now { get; set; } = new(2026, 12, 4, 9, 30, 0);
+
+        public long TickCountMilliseconds { get; set; }
+
+        public void MarkInteraction() => SinceLastInteraction = TimeSpan.Zero;
+
+        public void ExitState(PetState state) => Log.Add($"exit {state}");
+
+        public void EnterState(PetState state, InteractionKind interaction) =>
+            Log.Add($"enter {state}");
+
+        // 直接把狀態機帶到指定狀態，不留下紀錄。
+        public void Go(
+            PetState state,
+            InteractionKind interaction = InteractionKind.Click)
+        {
+            Machine.TransitionTo(state, interaction);
+            Log.Clear();
+        }
+
+        public void ClickAt(long ms)
+        {
+            TickCountMilliseconds = ms;
+            Machine.PressStarted(captured: true);
+            Machine.IsPressPending = false;
+            Machine.Clicked();
+        }
+    }
+
+    private static PetState State(Harness h) => h.Machine.State;
+
+    // ---- 狀態切換與視窗可用性 ----
+
+    [Fact]
+    public void StartsSuspended()
+    {
+        Assert.Equal(PetState.Suspended, State(new Harness()));
+    }
+
+    [Fact]
+    public void TransitionTo_ExitsOldStateThenEntersNewState()
+    {
+        var h = new Harness();
+        h.Go(PetState.Idle);
+
+        h.Machine.TransitionTo(PetState.Reading);
+
+        Assert.Equal(["exit Idle", "enter Reading"], h.Log);
+        Assert.Equal(PetState.Reading, State(h));
+    }
+
+    [Fact]
+    public void TransitionTo_WhenWindowUnavailable_BecomesSuspended()
+    {
+        var h = new Harness { IsWindowAvailable = false };
+
+        h.Machine.TransitionTo(PetState.Walking);
+
+        Assert.Equal(PetState.Suspended, State(h));
+        Assert.Equal(["exit Suspended", "enter Suspended"], h.Log);
+    }
+
+    [Fact]
+    public void FirstTimeAvailable_GoesIdleWithoutWaving()
+    {
+        var h = new Harness();
+
+        h.Machine.SyncWindowAvailability();
+
+        Assert.Equal(PetState.Idle, State(h));
+        Assert.False(h.Machine.HasGreeted);
+    }
+
+    [Fact]
+    public void ContentRendered_GreetsWithWaveOnce()
+    {
+        var h = new Harness();
+
+        h.Machine.ContentRendered();
+
+        Assert.Equal(PetState.Interacting, State(h));
+        Assert.Equal(InteractionKind.Wave, h.Machine.Interaction);
+        Assert.True(h.Machine.HasGreeted);
+    }
+
+    [Fact]
+    public void Restore_AfterGreeting_WavesAndRestartsInactivity()
+    {
+        var h = new Harness();
+        h.Machine.ContentRendered();
+        h.IsWindowAvailable = false;
+        h.Machine.SyncWindowAvailability();
+        Assert.Equal(PetState.Suspended, State(h));
+
+        h.SinceLastInteraction = TimeSpan.FromMinutes(4);
+        h.IsWindowAvailable = true;
+        h.Machine.SyncWindowAvailability();
+
+        Assert.Equal(PetState.Interacting, State(h));
+        Assert.Equal(InteractionKind.Wave, h.Machine.Interaction);
+        Assert.Equal(TimeSpan.Zero, h.SinceLastInteraction);
+    }
+
+    [Theory]
+    [InlineData((int)PetState.Idle)]
+    [InlineData((int)PetState.Walking)]
+    [InlineData((int)PetState.Reading)]
+    [InlineData((int)PetState.Sad)]
+    [InlineData((int)PetState.Sleeping)]
+    [InlineData((int)PetState.Interacting)]
+    public void WindowHidden_SuspendsFromAnyState(int state)
+    {
+        var h = new Harness();
+        h.Go((PetState)state);
+
+        h.IsWindowAvailable = false;
+        h.Machine.SyncWindowAvailability();
+
+        Assert.Equal(PetState.Suspended, State(h));
+    }
+
+    // ---- 滑鼠 ----
+
+    [Fact]
+    public void Press_WhileWalking_StopsWalking()
+    {
+        var h = new Harness();
+        h.Go(PetState.Walking);
+
+        h.Machine.PressStarted(captured: true);
+
+        Assert.Equal(PetState.Idle, State(h));
+        Assert.True(h.Machine.IsPressPending);
+    }
+
+    [Fact]
+    public void Press_MarksInteraction()
+    {
+        var h = new Harness();
+        h.Go(PetState.Reading);
+        h.SinceLastInteraction = TimeSpan.FromMinutes(2);
+
+        h.Machine.PressStarted(captured: true);
+
+        Assert.Equal(TimeSpan.Zero, h.SinceLastInteraction);
+    }
+
+    [Fact]
+    public void Press_WithoutCapture_IsNotPending()
+    {
+        var h = new Harness();
+        h.Go(PetState.Idle);
+
+        h.Machine.PressStarted(captured: false);
+
+        Assert.False(h.Machine.IsPressPending);
+    }
+
+    [Fact]
+    public void Press_WhileInteracting_KeepsInteracting()
+    {
+        var h = new Harness();
+        h.Go(PetState.Interacting, InteractionKind.Click);
+
+        h.Machine.PressStarted(captured: true);
+
+        Assert.Equal(PetState.Interacting, State(h));
+    }
+
+    [Fact]
+    public void Click_FromIdle_ReactsWithClick()
+    {
+        var h = new Harness();
+        h.Go(PetState.Idle);
+
+        h.ClickAt(0);
+
+        Assert.Equal(PetState.Interacting, State(h));
+        Assert.Equal(InteractionKind.Click, h.Machine.Interaction);
+    }
+
+    [Fact]
+    public void Click_WhileSleeping_WakesUp()
+    {
+        var h = new Harness();
+        h.Go(PetState.Sleeping);
+
+        h.ClickAt(0);
+
+        Assert.Equal(PetState.Interacting, State(h));
+        Assert.Equal(InteractionKind.WakeUp, h.Machine.Interaction);
+    }
+
+    [Fact]
+    public void RapidClicks_FifthBecomesAngry_AndStaysAngry()
+    {
+        var h = new Harness();
+        h.Go(PetState.Idle);
+
+        for (int i = 0; i < 4; i++)
+        {
+            h.ClickAt(i * 200);
+            Assert.Equal(InteractionKind.Click, h.Machine.Interaction);
+        }
+
+        h.ClickAt(800);
+        Assert.Equal(InteractionKind.Angry, h.Machine.Interaction);
+
+        h.ClickAt(1000);
+        Assert.Equal(InteractionKind.Angry, h.Machine.Interaction);
+        Assert.Equal(PetState.Interacting, State(h));
+    }
+
+    [Fact]
+    public void WakeUpClick_DoesNotCountTowardsAnger()
+    {
+        var h = new Harness();
+        h.Go(PetState.Sleeping);
+        h.ClickAt(0);
+        Assert.Equal(InteractionKind.WakeUp, h.Machine.Interaction);
+
+        for (int i = 1; i <= 4; i++)
+        {
+            h.ClickAt(i * 200);
+            Assert.Equal(InteractionKind.Click, h.Machine.Interaction);
+        }
+    }
+
+    [Fact]
+    public void InteractionTimer_ReturnsToIdle()
+    {
+        var h = new Harness();
+        h.Go(PetState.Interacting, InteractionKind.Click);
+
+        Assert.True(h.Machine.InteractionTimerElapsed());
+        Assert.Equal(PetState.Idle, State(h));
+    }
+
+    [Theory]
+    [InlineData((int)PetState.Idle)]
+    [InlineData((int)PetState.Walking)]
+    [InlineData((int)PetState.Sleeping)]
+    [InlineData((int)PetState.Suspended)]
+    public void InteractionTimer_OutsideInteracting_DoesNothing(int state)
+    {
+        var h = new Harness();
+        h.Go((PetState)state);
+
+        Assert.False(h.Machine.InteractionTimerElapsed());
+        Assert.Equal((PetState)state, State(h));
+        Assert.Empty(h.Log);
+    }
+
+    [Theory]
+    [InlineData((int)PetState.Idle, (int)PetState.Idle)]
+    [InlineData((int)PetState.Dragging, (int)PetState.Idle)]
+    [InlineData((int)PetState.Reading, (int)PetState.Idle)]
+    [InlineData((int)PetState.Sad, (int)PetState.Idle)]
+    [InlineData((int)PetState.Walking, (int)PetState.Idle)]
+    [InlineData((int)PetState.Interacting, (int)PetState.Interacting)]
+    [InlineData((int)PetState.Sleeping, (int)PetState.Sleeping)]
+    [InlineData((int)PetState.Suspended, (int)PetState.Suspended)]
+    public void PressEndedWithoutClick_OnlyInterruptsStatesThatShould(
+        int from,
+        int expected)
+    {
+        var h = new Harness();
+        h.IsWindowAvailable = (PetState)from != PetState.Suspended;
+        h.Go((PetState)from);
+
+        h.Machine.PressEndedWithoutClick();
+
+        Assert.Equal((PetState)expected, State(h));
+    }
+
+    [Fact]
+    public void Drag_StartsDraggingAndEndsIdle()
+    {
+        var h = new Harness();
+        h.Go(PetState.Idle);
+
+        h.Machine.DragStarted();
+        Assert.Equal(PetState.Dragging, State(h));
+
+        h.Machine.DragEnded();
+        Assert.Equal(PetState.Idle, State(h));
+    }
+
+    [Fact]
+    public void Drag_WindowHiddenDuringDrag_StaysSuspended()
+    {
+        var h = new Harness();
+        h.Go(PetState.Idle);
+        h.Machine.DragStarted();
+
+        h.IsWindowAvailable = false;
+        h.Machine.SyncWindowAvailability();
+        h.Machine.DragEnded();
+
+        Assert.Equal(PetState.Suspended, State(h));
+    }
+
+    [Fact]
+    public void Drag_HiddenAndRestoredDuringDrag_DoesNotInterruptTheWave()
+    {
+        var h = new Harness();
+        h.Machine.ContentRendered();
+        h.Machine.InteractionTimerElapsed();
+        h.Machine.DragStarted();
+
+        h.IsWindowAvailable = false;
+        h.Machine.SyncWindowAvailability();
+        h.IsWindowAvailable = true;
+        h.Machine.SyncWindowAvailability();
+        Assert.Equal(PetState.Interacting, State(h));
+
+        h.Machine.DragEnded();
+
+        Assert.Equal(PetState.Interacting, State(h));
+        Assert.Equal(InteractionKind.Wave, h.Machine.Interaction);
+    }
+
+    [Fact]
+    public void Drag_WhileSleeping_WakesToIdle()
+    {
+        var h = new Harness();
+        h.Go(PetState.Sleeping);
+
+        h.Machine.PressStarted(captured: true);
+        h.Machine.IsPressPending = false;
+        h.Machine.DragStarted();
+        h.Machine.DragEnded();
+
+        Assert.Equal(PetState.Idle, State(h));
+        Assert.Equal(TimeSpan.Zero, h.SinceLastInteraction);
+    }
+
+    // ---- 待機階梯 ----
+
+    [Theory]
+    [InlineData((int)PetState.Idle, 1, (int)PetState.Reading)]
+    [InlineData((int)PetState.Reading, 3, (int)PetState.Sad)]
+    [InlineData((int)PetState.Sad, 5, (int)PetState.Sleeping)]
+    public void SleepTimer_AdvancesWhenThresholdReached(
+        int from,
+        int minutes,
+        int expected)
+    {
+        var h = new Harness();
+        h.Go((PetState)from);
+        h.SinceLastInteraction = TimeSpan.FromMinutes(minutes);
+
+        Assert.Equal(SleepTickResult.Advanced, h.Machine.SleepTimerElapsed());
+        Assert.Equal((PetState)expected, State(h));
+    }
+
+    [Fact]
+    public void SleepTimer_BeforeThreshold_AsksToRecount()
+    {
+        var h = new Harness();
+        h.Go(PetState.Idle);
+        h.SinceLastInteraction = TimeSpan.FromSeconds(59);
+
+        Assert.Equal(SleepTickResult.Recount, h.Machine.SleepTimerElapsed());
+        Assert.Equal(PetState.Idle, State(h));
+    }
+
+    [Fact]
+    public void SleepTimer_WhilePressPending_AsksToRecount()
+    {
+        var h = new Harness();
+        h.Go(PetState.Idle);
+        h.SinceLastInteraction = TimeSpan.FromMinutes(2);
+        h.Machine.IsPressPending = true;
+
+        Assert.Equal(SleepTickResult.Recount, h.Machine.SleepTimerElapsed());
+        Assert.Equal(PetState.Idle, State(h));
+    }
+
+    [Theory]
+    [InlineData((int)PetState.Sleeping)]
+    [InlineData((int)PetState.Walking)]
+    [InlineData((int)PetState.Interacting)]
+    [InlineData((int)PetState.Dragging)]
+    [InlineData((int)PetState.Suspended)]
+    public void SleepTimer_OutsideLadder_IsIgnored(int state)
+    {
+        var h = new Harness();
+        h.Go((PetState)state);
+        h.SinceLastInteraction = TimeSpan.FromMinutes(10);
+
+        Assert.Equal(SleepTickResult.Ignored, h.Machine.SleepTimerElapsed());
+        Assert.Equal((PetState)state, State(h));
+    }
+
+    [Fact]
+    public void SleepCountdown_IsMeasuredFromLastInteraction()
+    {
+        var h = new Harness();
+        h.Go(PetState.Idle);
+        h.SinceLastInteraction = TimeSpan.FromSeconds(20);
+
+        Assert.Equal(TimeSpan.FromSeconds(40), h.Machine.SleepCountdownRemaining());
+    }
+
+    [Fact]
+    public void SleepCountdown_IsZeroOutsideLadder()
+    {
+        var h = new Harness();
+        h.Go(PetState.Walking);
+
+        Assert.Equal(TimeSpan.Zero, h.Machine.SleepCountdownRemaining());
+    }
+
+    [Fact]
+    public void Roaming_DoesNotResetTheLadder()
+    {
+        var h = new Harness();
+        h.Go(PetState.Idle);
+        h.SinceLastInteraction = TimeSpan.FromSeconds(30);
+
+        h.Machine.TransitionTo(PetState.Walking);
+        h.SinceLastInteraction += TimeSpan.FromSeconds(10);
+        h.Machine.TransitionTo(PetState.Idle);
+
+        Assert.Equal(TimeSpan.FromSeconds(20), h.Machine.SleepCountdownRemaining());
+    }
+
+    // ---- 整點揮手 ----
+
+    [Fact]
+    public void HourlyWave_AtTopOfHour_WhenIdle_Waves()
+    {
+        var h = new Harness();
+        h.Go(PetState.Idle);
+        h.Now = new DateTime(2026, 12, 4, 10, 0, 5);
+
+        h.Machine.HourlyWaveTick();
+
+        Assert.Equal(PetState.Interacting, State(h));
+        Assert.Equal(InteractionKind.Wave, h.Machine.Interaction);
+    }
+
+    [Theory]
+    [InlineData((int)PetState.Walking)]
+    [InlineData((int)PetState.Reading)]
+    [InlineData((int)PetState.Sad)]
+    [InlineData((int)PetState.Sleeping)]
+    [InlineData((int)PetState.Interacting)]
+    public void HourlyWave_WhenNotIdle_DoesNotWave(int state)
+    {
+        var h = new Harness();
+        h.Go((PetState)state, InteractionKind.Click);
+        h.Now = new DateTime(2026, 12, 4, 10, 0, 5);
+
+        h.Machine.HourlyWaveTick();
+
+        Assert.Equal((PetState)state, State(h));
+        Assert.Empty(h.Log);
+    }
+
+    [Fact]
+    public void HourlyWave_WhilePressPending_DoesNotWave()
+    {
+        var h = new Harness();
+        h.Go(PetState.Idle);
+        h.Machine.IsPressPending = true;
+        h.Now = new DateTime(2026, 12, 4, 10, 0, 5);
+
+        h.Machine.HourlyWaveTick();
+
+        Assert.Equal(PetState.Idle, State(h));
+    }
+
+    [Fact]
+    public void HourlyWave_BusyAtTopOfHour_WavesWhenIdleWithinGrace()
+    {
+        var h = new Harness();
+        h.Go(PetState.Walking);
+        h.Now = new DateTime(2026, 12, 4, 10, 0, 5);
+        h.Machine.HourlyWaveTick();
+        Assert.Equal(PetState.Walking, State(h));
+
+        h.Machine.TransitionTo(PetState.Idle);
+        h.Now = new DateTime(2026, 12, 4, 10, 2, 0);
+        h.Machine.HourlyWaveTick();
+
+        Assert.Equal(PetState.Interacting, State(h));
+        Assert.Equal(InteractionKind.Wave, h.Machine.Interaction);
+    }
+
+    [Fact]
+    public void AnyWave_MarksTheHourHandled()
+    {
+        var h = new Harness();
+        h.Now = new DateTime(2026, 12, 4, 10, 1, 0);
+        h.Machine.ContentRendered();
+        h.Machine.InteractionTimerElapsed();
+        Assert.Equal(PetState.Idle, State(h));
+
+        h.Now = new DateTime(2026, 12, 4, 10, 2, 0);
+        h.Machine.HourlyWaveTick();
+
+        Assert.Equal(PetState.Idle, State(h));
+    }
+
+    [Fact]
+    public void ResolvedToSuspended_DoesNotMarkTheHourHandled()
+    {
+        var h = new Harness { IsWindowAvailable = false };
+        h.Now = new DateTime(2026, 12, 4, 10, 1, 0);
+
+        h.Machine.TransitionTo(PetState.Interacting, InteractionKind.Wave);
+        Assert.Equal(PetState.Suspended, State(h));
+
+        h.IsWindowAvailable = true;
+        h.Machine.TransitionTo(PetState.Idle);
+        h.Machine.HourlyWaveTick();
+
+        Assert.Equal(PetState.Interacting, State(h));
+    }
+}
