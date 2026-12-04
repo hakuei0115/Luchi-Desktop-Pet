@@ -55,8 +55,7 @@ namespace Luchi.DesktopPet
 
             _trayMenu = CreateTrayMenu();
 
-            _trayIconImage =
-                (Drawing.Icon)Drawing.SystemIcons.Application.Clone();
+            _trayIconImage = LoadTrayIcon();
 
             _trayIcon = new Forms.NotifyIcon
             {
@@ -67,6 +66,20 @@ namespace Luchi.DesktopPet
 
             _trayIcon.MouseDoubleClick += TrayIcon_MouseDoubleClick;
             _trayIcon.Visible = true;
+        }
+
+        private static Drawing.Icon LoadTrayIcon()
+        {
+            var resource = Application.GetResourceStream(
+                new Uri(
+                    "pack://application:,,,/Assets/luchi.ico",
+                    UriKind.Absolute));
+
+            // 依系統小圖示尺寸（含 DPI 縮放）選用 .ico 內最接近的影像。
+            using var stream = resource.Stream;
+            return new Drawing.Icon(
+                stream,
+                Forms.SystemInformation.SmallIconSize);
         }
 
         private Forms.ContextMenuStrip CreateTrayMenu()

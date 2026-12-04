@@ -7,6 +7,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
     <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationIcon>Assets\luchi.ico</ApplicationIcon>
   </PropertyGroup>
 
   <ItemGroup>
@@ -22,6 +23,7 @@
     <None Remove="Assets\luchi-idle-open-1.png" />
     <None Remove="Assets\luchi-idle-open-2.png" />
     <None Remove="Assets\luchi-Idle.png" />
+    <None Remove="Assets\luchi.ico" />
     <None Remove="Assets\luchi-sleepy-1.png" />
     <None Remove="Assets\luchi-wave-2.png" />
     <None Remove="Assets\luchi-walk-1.png" />
@@ -51,6 +53,9 @@
       <CopyToOutputDirectory>Never</CopyToOutputDirectory>
     </Resource>
     <Resource Include="Assets\luchi-Idle.png">
+      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+    </Resource>
+    <Resource Include="Assets\luchi.ico">
       <CopyToOutputDirectory>Never</CopyToOutputDirectory>
     </Resource>
     <Resource Include="Assets\luchi-sleepy-1.png">
