@@ -18,6 +18,8 @@ namespace Luchi.DesktopPet
         private readonly ImageSource _sleepySprite;
         private readonly ImageSource _surprisedSprite;
         private readonly ImageSource _angrySprite;
+        private readonly ImageSource _readingSprite;
+        private readonly ImageSource _sadSprite;
 
         private readonly Forms.ContextMenuStrip _trayMenu;
         private readonly Forms.NotifyIcon _trayIcon;
@@ -63,6 +65,20 @@ namespace Luchi.DesktopPet
                 1310,
                 19,
                 new Point(581, 1298));
+
+            _readingSprite = PetSpriteFactory.Create(
+                "Assets/luchi-reading.png",
+                1199,
+                1312,
+                37,
+                new Point(590, 1284));
+
+            _sadSprite = PetSpriteFactory.Create(
+                "Assets/luchi-sad.png",
+                1211,
+                1299,
+                13,
+                new Point(599, 1287));
 
             PetImage.Source = _idleSprite;
 

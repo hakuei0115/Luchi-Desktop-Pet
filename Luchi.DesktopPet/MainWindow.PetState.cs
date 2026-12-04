@@ -19,6 +19,10 @@ public partial class MainWindow
         Interacting,
         // 由滑鼠控制視窗位置，顯示 Surprised。
         Dragging,
+        // 久未互動的第一階段：自己看書。停止眨眼與漫遊。
+        Reading,
+        // 久未互動的第二階段：難過並顯示氣泡吸引注意。停止眨眼與漫遊。
+        Sad,
         // 久未互動後打瞌睡，只顯示 Sleepy 圖；停止眨眼與漫遊，點擊或拖曳叫醒。
         Sleeping,
         // 視窗隱藏或最小化；所有計時器停止。
@@ -35,7 +39,9 @@ public partial class MainWindow
         Angry
     }
 
-    // 沒有點擊或拖曳超過這段時間，就進入 Sleeping。
+    // 沒有點擊或拖曳超過這些時間，依序進入 Reading、Sad、Sleeping。
+    private static readonly TimeSpan ReadingDelay = TimeSpan.FromMinutes(1);
+    private static readonly TimeSpan SadDelay = TimeSpan.FromMinutes(3);
     private static readonly TimeSpan SleepDelay = TimeSpan.FromMinutes(5);
     private static readonly TimeSpan ClickReactionDuration = TimeSpan.FromSeconds(3);
     private static readonly TimeSpan WaveDuration = TimeSpan.FromSeconds(2.5);
@@ -117,6 +123,15 @@ public partial class MainWindow
                 _sleepTimer.Stop();
                 break;
 
+            case PetState.Reading:
+                _sleepTimer.Stop();
+                break;
+
+            case PetState.Sad:
+                _sleepTimer.Stop();
+                HideSpeechBubble();
+                break;
+
             case PetState.Walking:
                 _roamingTimer.Stop();
                 _roamingMotion = null;
@@ -146,6 +161,19 @@ public partial class MainWindow
                 ResetPetScale();
                 StartIdleBlink();
                 StartRoamingCountdown();
+                StartSleepCountdown();
+                break;
+
+            case PetState.Reading:
+                PetImage.Source = _readingSprite;
+                ResetPetScale();
+                StartSleepCountdown();
+                break;
+
+            case PetState.Sad:
+                PetImage.Source = _sadSprite;
+                ResetPetScale();
+                ShowSpeechBubble("主人…不理我嗎？");
                 StartSleepCountdown();
                 break;
 
@@ -226,11 +254,19 @@ public partial class MainWindow
         }
     }
 
-    // Idle：依距離上次互動的時間計算還要多久睡著。走路期間計時器停止，
-    // 走完回到 Idle 時重新計算，所以漫遊不會重置睡意。
+    // 久未互動階梯 Idle → Reading → Sad → Sleeping 的下一階：回傳門檻時間與下一個狀態。
+    private (TimeSpan Delay, PetState Next) NextIdleStage() => _state switch
+    {
+        PetState.Reading => (SadDelay, PetState.Sad),
+        PetState.Sad => (SleepDelay, PetState.Sleeping),
+        _ => (ReadingDelay, PetState.Reading)
+    };
+
+    // Idle、Reading、Sad：依距離上次互動的時間計算還要多久進入下一階。
+    // 走路期間計時器停止，走完回到 Idle 時重新計算，所以漫遊不會重置計時。
     private void StartSleepCountdown()
     {
-        TimeSpan remaining = SleepDelay - _inactivityClock.Elapsed;
+        TimeSpan remaining = NextIdleStage().Delay - _inactivityClock.Elapsed;
 
         _sleepTimer.Stop();
         _sleepTimer.Interval = remaining > TimeSpan.Zero
@@ -243,19 +279,21 @@ public partial class MainWindow
     {
         _sleepTimer.Stop();
 
-        if (_state != PetState.Idle)
+        if (_state is not (PetState.Idle or PetState.Reading or PetState.Sad))
         {
             return;
         }
 
+        var (delay, next) = NextIdleStage();
+
         // 滑鼠按下判定期間或剛互動過，就重新計算剩餘時間。
-        if (_isPressPending || _inactivityClock.Elapsed < SleepDelay)
+        if (_isPressPending || _inactivityClock.Elapsed < delay)
         {
             StartSleepCountdown();
             return;
         }
 
-        TransitionTo(PetState.Sleeping);
+        TransitionTo(next);
     }
 
     private void ShowSpeechBubble(string text)
