@@ -13,6 +13,20 @@ dotnet run --project Luchi.DesktopPet -c Release
 
 也可以用 Visual Studio 開啟 `Luchi-Desktop-Pet.slnx` 直接執行。執行檔在 `Luchi.DesktopPet\bin\Release\net10.0-windows\Luchi.DesktopPet.exe`，圖片已內嵌在執行檔內，不需要另外複製素材。
 
+## 打包成單一 exe
+
+要在沒有安裝 .NET 的電腦上執行時，打包成自帶執行階段的單一檔案：
+
+```powershell
+dotnet publish Luchi.DesktopPet -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o <輸出資料夾>
+```
+
+- 輸出資料夾裡的 `Luchi.DesktopPet.exe`（約 200 MB，內含 .NET 與所有圖片）複製過去就能執行，`.pdb` 是除錯用，不用帶。
+- 輸出資料夾請放在專案外面，不要放進 repo。
+- 想要小一點的檔案，可以把 `--self-contained true` 改成 `false`，但目標電腦要安裝 .NET 10 桌面執行階段。
+- 第一次啟動會先解壓縮，稍微慢一點。沒有簽章，從網路下載的 exe 可能會被 SmartScreen 攔下，點「其他資訊 → 仍要執行」即可。
+- 設定檔在每台電腦各自的 `%AppData%Luchisettings.json`，不會跟著 exe 走。
+
 ## 測試
 
 ```powershell
