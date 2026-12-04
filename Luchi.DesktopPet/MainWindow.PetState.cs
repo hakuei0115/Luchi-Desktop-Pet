@@ -56,19 +56,39 @@ public partial class MainWindow
     private readonly Stopwatch _inactivityClock = Stopwatch.StartNew();
     private PetState _state = PetState.Suspended;
 
+    // 揮手時機：第一次顯示、每次從隱藏或最小化叫回、每個整點（只在 Idle 時）。
+    // 叫醒後不揮手，避免與「唔…主人？」重疊。
+    private readonly HourlyWavePolicy _hourlyWave = new(DateTime.Now);
+    private readonly DispatcherTimer _hourlyWaveTimer = new()
+    {
+        Interval = TimeSpan.FromSeconds(20)
+    };
+    private bool _hasGreeted;
+
     private void InitializePetState()
     {
         _interactionTimer.Tick += InteractionTimer_Tick;
         _sleepTimer.Tick += SleepTimer_Tick;
+        _hourlyWaveTimer.Tick += (_, _) =>
+        {
+            if (_hourlyWave.ShouldWave(
+                    DateTime.Now,
+                    canWave: _state == PetState.Idle && !_isPressPending))
+            {
+                TransitionTo(PetState.Interacting, InteractionKind.Wave);
+            }
+        };
+        _hourlyWaveTimer.Start();
 
         Loaded += (_, _) => SyncWindowAvailability();
         IsVisibleChanged += (_, _) => SyncWindowAvailability();
         StateChanged += (_, _) => SyncWindowAvailability();
 
-        // 第一次顯示後打招呼；之後從隱藏或最小化還原只回到 Idle。
+        // 第一次顯示後打招呼；之後叫回時由 SyncWindowAvailability 揮手。
         ContentRendered += (_, _) =>
         {
             SyncWindowAvailability();
+            _hasGreeted = true;
 
             if (_state == PetState.Idle)
             {
@@ -90,9 +110,17 @@ public partial class MainWindow
         }
         else if (available && _state == PetState.Suspended)
         {
-            // 叫回後從睜眼待機重新計時，不會立刻睡著。
+            // 叫回後重新計時，不會立刻睡著；第一次顯示之後的叫回會揮手。
             _inactivityClock.Restart();
-            TransitionTo(PetState.Idle);
+
+            if (_hasGreeted)
+            {
+                TransitionTo(PetState.Interacting, InteractionKind.Wave);
+            }
+            else
+            {
+                TransitionTo(PetState.Idle);
+            }
         }
     }
 
@@ -216,6 +244,7 @@ public partial class MainWindow
             case InteractionKind.Wave:
                 PetImage.Source = _waveSprite;
                 ResetPetScale();
+                _hourlyWave.MarkHandled(DateTime.Now);
                 _interactionTimer.Interval = WaveDuration;
                 break;
 

@@ -19,7 +19,7 @@ dotnet run --project Luchi.DesktopPet -c Release
 dotnet test Luchi.DesktopPet.Tests
 ```
 
-xUnit 單元測試，涵蓋不需要開視窗的邏輯：`PetSettings` 的讀寫、預設值與損毀檔案處理，`RoamingGeometry` 的邊界與路線選擇，`IdleLadder` 的久未互動階梯，以及 `ClickReactionPolicy` 的連點生氣規則。狀態機、動畫與視窗行為沒有自動化測試，仍以 Windows Release 手動驗收為主。
+xUnit 單元測試，涵蓋不需要開視窗的邏輯：`PetSettings` 的讀寫、預設值與損毀檔案處理，`RoamingGeometry` 的邊界與路線選擇，`IdleLadder` 的久未互動階梯、`ClickReactionPolicy` 的連點生氣規則，以及 `HourlyWavePolicy` 的整點揮手規則。狀態機、動畫與視窗行為沒有自動化測試，仍以 Windows Release 手動驗收為主。
 
 ## 操作方式
 
@@ -35,7 +35,7 @@ xUnit 單元測試，涵蓋不需要開視窗的邏輯：`PetSettings` 的讀寫
 
 ## 行為
 
-- **打招呼**：每次啟動後第一次顯示時揮手一次。
+- **揮手**：啟動後第一次顯示、每次從隱藏或最小化叫回、每個整點（整點後 5 分鐘內，且她正在待機時）都會揮手一次。叫醒時不揮手。
 - **漫遊**：待機一小段時間後，往左或往右走 120～220 px。約 30% 的機率會在路上停下來站 1～2 秒。走路時按下滑鼠會立即停步。
 - **久未互動**：從最後一次點擊或拖曳算起。滑鼠移動和漫遊不算互動。
 
@@ -69,7 +69,7 @@ xUnit 單元測試，涵蓋不需要開視窗的邏輯：`PetSettings` 的讀寫
 | `MainWindow.IdleBlink.cs` | 待機眨眼 |
 | `MainWindow.Settings.cs`、`PetSettings.cs` | 設定選單與 JSON 設定檔 |
 | `MainWindow.xaml(.cs)` | 視窗、系統匣、右鍵選單 |
-| `IdleLadder.cs`、`ClickReactionPolicy.cs` | 不依賴視窗的規則：久未互動的階梯與門檻（預設 1、3、5 分鐘）、連點生氣（3 秒內 5 次） |
+| `IdleLadder.cs`、`ClickReactionPolicy.cs`、`HourlyWavePolicy.cs` | 不依賴視窗的規則：久未互動的階梯與門檻（預設 1、3、5 分鐘）、連點生氣（3 秒內 5 次）、整點揮手 |
 | `RoamingGeometry.cs` | 漫遊的路線規則（邊界、目標位置），都是純函式 |
 | `PetSpriteFactory.cs` | 把素材統一校準到 280×280 畫布 |
 
