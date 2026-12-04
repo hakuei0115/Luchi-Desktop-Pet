@@ -19,7 +19,7 @@ dotnet run --project Luchi.DesktopPet -c Release
 dotnet test Luchi.DesktopPet.Tests
 ```
 
-xUnit 單元測試，涵蓋不需要開視窗的邏輯：`PetSettings` 的讀寫、預設值與損毀檔案處理，以及 `RoamingGeometry` 的邊界與路線選擇。狀態機、動畫與視窗行為沒有自動化測試，仍以 Windows Release 手動驗收為主。
+xUnit 單元測試，涵蓋不需要開視窗的邏輯：`PetSettings` 的讀寫、預設值與損毀檔案處理，`RoamingGeometry` 的邊界與路線選擇，`IdleLadder` 的久未互動階梯，以及 `ClickReactionPolicy` 的連點生氣規則。狀態機、動畫與視窗行為沒有自動化測試，仍以 Windows Release 手動驗收為主。
 
 ## 操作方式
 
@@ -69,10 +69,11 @@ xUnit 單元測試，涵蓋不需要開視窗的邏輯：`PetSettings` 的讀寫
 | `MainWindow.IdleBlink.cs` | 待機眨眼 |
 | `MainWindow.Settings.cs`、`PetSettings.cs` | 設定選單與 JSON 設定檔 |
 | `MainWindow.xaml(.cs)` | 視窗、系統匣、右鍵選單 |
+| `IdleLadder.cs`、`ClickReactionPolicy.cs` | 不依賴視窗的規則：久未互動的階梯與門檻（預設 1、3、5 分鐘）、連點生氣（3 秒內 5 次） |
 | `RoamingGeometry.cs` | 漫遊的路線規則（邊界、目標位置），都是純函式 |
 | `PetSpriteFactory.cs` | 把素材統一校準到 280×280 畫布 |
 
-常用調整都是檔案開頭的常數：睡意階梯（`ReadingDelay`、`SadDelay`、`SleepDelay`）、連點生氣門檻（`AngryClickCount`、`AngryClickWindow`）、停頓機率（`WalkPauseChance`）。
+常用調整：睡意階梯在 `IdleLadder.Default`，連點生氣門檻在 `MainWindow.PetState.cs` 的 `_clickPolicy`，停頓機率是 `MainWindow.Roaming.cs` 的 `WalkPauseChance`。
 
 ## 新增素材
 

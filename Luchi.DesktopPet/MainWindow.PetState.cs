@@ -39,18 +39,15 @@ public partial class MainWindow
         Angry
     }
 
-    // 沒有點擊或拖曳超過這些時間，依序進入 Reading、Sad、Sleeping。
-    private static readonly TimeSpan ReadingDelay = TimeSpan.FromMinutes(1);
-    private static readonly TimeSpan SadDelay = TimeSpan.FromMinutes(3);
-    private static readonly TimeSpan SleepDelay = TimeSpan.FromMinutes(5);
     private static readonly TimeSpan ClickReactionDuration = TimeSpan.FromSeconds(3);
     private static readonly TimeSpan WaveDuration = TimeSpan.FromSeconds(2.5);
     private static readonly TimeSpan AngryDuration = TimeSpan.FromSeconds(3);
-    // 在 AngryClickWindow 內點擊達 AngryClickCount 次就生氣。
-    private const int AngryClickCount = 5;
-    private static readonly TimeSpan AngryClickWindow = TimeSpan.FromSeconds(3);
-
-    private readonly Queue<long> _recentClicks = new();
+    // 沒有點擊或拖曳超過 IdleLadder 的門檻，依序進入 Reading、Sad、Sleeping
+    // （預設 1、3、5 分鐘）。
+    private readonly IdleLadder _idleLadder = IdleLadder.Default;
+    // 3 秒內點擊 5 次就生氣。
+    private readonly ClickReactionPolicy _clickPolicy =
+        new(threshold: 5, window: TimeSpan.FromSeconds(3));
     private InteractionKind _interaction;
 
     private readonly DispatcherTimer _interactionTimer = new();
@@ -254,19 +251,31 @@ public partial class MainWindow
         }
     }
 
-    // 久未互動階梯 Idle → Reading → Sad → Sleeping 的下一階：回傳門檻時間與下一個狀態。
-    private (TimeSpan Delay, PetState Next) NextIdleStage() => _state switch
+    private static IdleStage? ToIdleStage(PetState state) => state switch
     {
-        PetState.Reading => (SadDelay, PetState.Sad),
-        PetState.Sad => (SleepDelay, PetState.Sleeping),
-        _ => (ReadingDelay, PetState.Reading)
+        PetState.Idle => IdleStage.Idle,
+        PetState.Reading => IdleStage.Reading,
+        PetState.Sad => IdleStage.Sad,
+        _ => null
+    };
+
+    private static PetState ToPetState(IdleStage stage) => stage switch
+    {
+        IdleStage.Reading => PetState.Reading,
+        IdleStage.Sad => PetState.Sad,
+        IdleStage.Sleeping => PetState.Sleeping,
+        _ => PetState.Idle
     };
 
     // Idle、Reading、Sad：依距離上次互動的時間計算還要多久進入下一階。
     // 走路期間計時器停止，走完回到 Idle 時重新計算，所以漫遊不會重置計時。
     private void StartSleepCountdown()
     {
-        TimeSpan remaining = NextIdleStage().Delay - _inactivityClock.Elapsed;
+        TimeSpan remaining =
+            ToIdleStage(_state) is { } stage
+                ? _idleLadder.Remaining(stage, _inactivityClock.Elapsed)
+                    ?? TimeSpan.Zero
+                : TimeSpan.Zero;
 
         _sleepTimer.Stop();
         _sleepTimer.Interval = remaining > TimeSpan.Zero
@@ -279,21 +288,20 @@ public partial class MainWindow
     {
         _sleepTimer.Stop();
 
-        if (_state is not (PetState.Idle or PetState.Reading or PetState.Sad))
+        if (ToIdleStage(_state) is not { } stage ||
+            !_idleLadder.TryGetNext(stage, out TimeSpan threshold, out IdleStage next))
         {
             return;
         }
 
-        var (delay, next) = NextIdleStage();
-
         // 滑鼠按下判定期間或剛互動過，就重新計算剩餘時間。
-        if (_isPressPending || _inactivityClock.Elapsed < delay)
+        if (_isPressPending || _inactivityClock.Elapsed < threshold)
         {
             StartSleepCountdown();
             return;
         }
 
-        TransitionTo(next);
+        TransitionTo(ToPetState(next));
     }
 
     private void ShowSpeechBubble(string text)
@@ -388,39 +396,18 @@ public partial class MainWindow
         }
     }
 
-    // 點擊要觸發哪種反應。叫醒不算連點；連點達門檻就生氣，
-    // 生氣期間繼續點擊會維持生氣。
-    private InteractionKind ChooseClickReaction()
-    {
-        if (_state == PetState.Sleeping)
+    // 點擊要觸發哪種反應，規則在 ClickReactionPolicy。
+    private InteractionKind ChooseClickReaction() =>
+        _clickPolicy.Decide(
+            isSleeping: _state == PetState.Sleeping,
+            isAngry: _state == PetState.Interacting &&
+                     _interaction == InteractionKind.Angry,
+            nowMilliseconds: Environment.TickCount64) switch
         {
-            _recentClicks.Clear();
-            return InteractionKind.WakeUp;
-        }
-
-        if (_state == PetState.Interacting &&
-            _interaction == InteractionKind.Angry)
-        {
-            return InteractionKind.Angry;
-        }
-
-        long now = Environment.TickCount64;
-        _recentClicks.Enqueue(now);
-
-        while (_recentClicks.Count > 0 &&
-               now - _recentClicks.Peek() > AngryClickWindow.TotalMilliseconds)
-        {
-            _recentClicks.Dequeue();
-        }
-
-        if (_recentClicks.Count >= AngryClickCount)
-        {
-            _recentClicks.Clear();
-            return InteractionKind.Angry;
-        }
-
-        return InteractionKind.Click;
-    }
+            ClickReaction.WakeUp => InteractionKind.WakeUp,
+            ClickReaction.Angry => InteractionKind.Angry,
+            _ => InteractionKind.Click
+        };
 
     private void PetImage_LostMouseCapture(
         object sender,
