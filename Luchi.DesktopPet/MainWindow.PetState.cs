@@ -33,7 +33,7 @@ public partial class MainWindow
     {
         Click,
         Wave,
-        // 被點擊叫醒。暫以 Happy 代替睡眼惺忪的素材。
+        // 被點擊叫醒，顯示睡眼惺忪（Drowsy）。
         WakeUp,
         // 短時間內連續點擊太多次。
         Angry
@@ -249,7 +249,7 @@ public partial class MainWindow
                 break;
 
             case InteractionKind.WakeUp:
-                PetImage.Source = _happySprite;
+                PetImage.Source = _drowsySprite;
                 PlayClickAnimation();
                 ShowSpeechBubble("唔…主人？");
                 _interactionTimer.Interval = ClickReactionDuration;
