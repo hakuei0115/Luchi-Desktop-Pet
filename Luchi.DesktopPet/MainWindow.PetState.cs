@@ -30,13 +30,22 @@ public partial class MainWindow
         Click,
         Wave,
         // 被點擊叫醒。暫以 Happy 代替睡眼惺忪的素材。
-        WakeUp
+        WakeUp,
+        // 短時間內連續點擊太多次。
+        Angry
     }
 
     // 沒有點擊或拖曳超過這段時間，就進入 Sleeping。
     private static readonly TimeSpan SleepDelay = TimeSpan.FromMinutes(5);
     private static readonly TimeSpan ClickReactionDuration = TimeSpan.FromSeconds(3);
     private static readonly TimeSpan WaveDuration = TimeSpan.FromSeconds(2.5);
+    private static readonly TimeSpan AngryDuration = TimeSpan.FromSeconds(3);
+    // 在 AngryClickWindow 內點擊達 AngryClickCount 次就生氣。
+    private const int AngryClickCount = 5;
+    private static readonly TimeSpan AngryClickWindow = TimeSpan.FromSeconds(3);
+
+    private readonly Queue<long> _recentClicks = new();
+    private InteractionKind _interaction;
 
     private readonly DispatcherTimer _interactionTimer = new();
     private readonly DispatcherTimer _sleepTimer = new();
@@ -168,6 +177,8 @@ public partial class MainWindow
 
     private void EnterInteracting(InteractionKind interaction)
     {
+        _interaction = interaction;
+
         switch (interaction)
         {
             case InteractionKind.Click:
@@ -188,6 +199,13 @@ public partial class MainWindow
                 PlayClickAnimation();
                 ShowSpeechBubble("唔…主人？");
                 _interactionTimer.Interval = ClickReactionDuration;
+                break;
+
+            case InteractionKind.Angry:
+                PetImage.Source = _angrySprite;
+                PlayClickAnimation();
+                ShowSpeechBubble("不要一直戳啦！");
+                _interactionTimer.Interval = AngryDuration;
                 break;
         }
 
@@ -324,16 +342,46 @@ public partial class MainWindow
 
         if (stayedWithinThreshold && releasedInsideImage)
         {
-            TransitionTo(
-                PetState.Interacting,
-                _state == PetState.Sleeping
-                    ? InteractionKind.WakeUp
-                    : InteractionKind.Click);
+            TransitionTo(PetState.Interacting, ChooseClickReaction());
         }
         else
         {
             FinishPressWithoutClick();
         }
+    }
+
+    // 點擊要觸發哪種反應。叫醒不算連點；連點達門檻就生氣，
+    // 生氣期間繼續點擊會維持生氣。
+    private InteractionKind ChooseClickReaction()
+    {
+        if (_state == PetState.Sleeping)
+        {
+            _recentClicks.Clear();
+            return InteractionKind.WakeUp;
+        }
+
+        if (_state == PetState.Interacting &&
+            _interaction == InteractionKind.Angry)
+        {
+            return InteractionKind.Angry;
+        }
+
+        long now = Environment.TickCount64;
+        _recentClicks.Enqueue(now);
+
+        while (_recentClicks.Count > 0 &&
+               now - _recentClicks.Peek() > AngryClickWindow.TotalMilliseconds)
+        {
+            _recentClicks.Dequeue();
+        }
+
+        if (_recentClicks.Count >= AngryClickCount)
+        {
+            _recentClicks.Clear();
+            return InteractionKind.Angry;
+        }
+
+        return InteractionKind.Click;
     }
 
     private void PetImage_LostMouseCapture(
