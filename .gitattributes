@@ -1,0 +1,6 @@
+# 文字檔在儲存庫與工作目錄一律使用 LF，避免 LF/CRLF 警告與無意義的差異。
+* text=auto eol=lf
+
+# 二進位檔不做換行轉換。
+*.png binary
+*.ico binary
