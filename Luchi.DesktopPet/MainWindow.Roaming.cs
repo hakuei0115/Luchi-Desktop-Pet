@@ -9,9 +9,7 @@ namespace Luchi.DesktopPet;
 
 public partial class MainWindow
 {
-    // 待機多久後嘗試漫遊：在範圍內隨機。
-    private const double MinRoamingIdleSeconds = 8;
-    private const double MaxRoamingIdleSeconds = 20;
+    // 待機多久後嘗試漫遊與走路速度由 _settings 決定。
     // 每次走路有機會在途中停下來一次，站著不動 1～2 秒再繼續。
     private const double WalkPauseChance = 0.3;
     private const double MinWalkPauseSeconds = 1;
@@ -21,7 +19,6 @@ public partial class MainWindow
     private static readonly TimeSpan RoamingFrameInterval = TimeSpan.FromMilliseconds(16);
     private const int MinRoamingDistance = 120;
     private const int MaxRoamingDistance = 220;
-    private const int RoamingSpeed = 90;
     private const uint SwpNoSize = 0x0001;
     private const uint SwpNoZOrder = 0x0004;
     private const uint SwpNoActivate = 0x0010;
@@ -46,15 +43,19 @@ public partial class MainWindow
     private void StartRoamingCountdown()
     {
         _roamingTimer.Stop();
+        var (minSeconds, maxSeconds) = _settings.RoamingIdleSeconds;
+
         _roamingTimer.Interval = TimeSpan.FromSeconds(
-            Random.Shared.NextDouble() *
-                (MaxRoamingIdleSeconds - MinRoamingIdleSeconds) +
-            MinRoamingIdleSeconds);
+            Random.Shared.NextDouble() * (maxSeconds - minSeconds) +
+            minSeconds);
         _roamingTimer.Start();
     }
 
     private bool CanRoam() =>
-        _state == PetState.Idle && !_isPressPending && IsPetWindowAvailable();
+        _settings.RoamingEnabled &&
+        _state == PetState.Idle &&
+        !_isPressPending &&
+        IsPetWindowAvailable();
 
     // 進入 Walking：_roamingMotion 已由 UpdateRoaming 設定。
     private void EnterWalking()
@@ -156,7 +157,7 @@ public partial class MainWindow
             }
 
             double travelDistance = double.Hypot(targetX - bounds.Left, targetY - bounds.Top);
-            double duration = travelDistance / (RoamingSpeed * scale);
+            double duration = travelDistance / (_settings.WalkSpeedPixelsPerSecond * scale);
             _roamingMotion = new RoamingMotion(bounds, destination, duration, screen.DeviceName);
             TransitionTo(PetState.Walking);
             return;

@@ -1,0 +1,196 @@
+using System.Windows.Controls;
+using Forms = System.Windows.Forms;
+
+namespace Luchi.DesktopPet;
+
+// 設定選單：右鍵選單與系統匣選單共用同一份 _settings，變更後立即儲存。
+// 漫遊開關與頻率在下一次漫遊倒數生效，速度在下一次走路生效。
+public partial class MainWindow
+{
+    private readonly PetSettings _settings = PetSettings.Load();
+
+    private static readonly (string Label, RoamingFrequency Value)[]
+        FrequencyChoices =
+        [
+            ("少", RoamingFrequency.Low),
+            ("中", RoamingFrequency.Medium),
+            ("多", RoamingFrequency.High)
+        ];
+
+    private static readonly (string Label, WalkSpeed Value)[] SpeedChoices =
+    [
+        ("慢", WalkSpeed.Slow),
+        ("中", WalkSpeed.Medium),
+        ("快", WalkSpeed.Fast)
+    ];
+
+    private Action _syncTraySettings = () => { };
+
+    private void SetRoamingEnabled(bool enabled)
+    {
+        _settings.RoamingEnabled = enabled;
+        _settings.Save();
+    }
+
+    private void SetRoamingFrequency(RoamingFrequency frequency)
+    {
+        _settings.RoamingFrequency = frequency;
+        _settings.Save();
+    }
+
+    private void SetWalkSpeed(WalkSpeed speed)
+    {
+        _settings.WalkSpeed = speed;
+        _settings.Save();
+    }
+
+    // 右鍵選單（WPF）的「設定」子選單。
+    private void InitializeSettingsMenu()
+    {
+        var roamingItem = new MenuItem
+        {
+            Header = "啟用漫遊",
+            IsCheckable = true
+        };
+
+        var frequencyItem = new MenuItem { Header = "漫遊頻率" };
+        var frequencyItems = new List<(MenuItem Item, RoamingFrequency Value)>();
+
+        foreach (var (label, value) in FrequencyChoices)
+        {
+            var item = new MenuItem { Header = label, IsCheckable = true };
+            frequencyItems.Add((item, value));
+            frequencyItem.Items.Add(item);
+        }
+
+        var speedItem = new MenuItem { Header = "走路速度" };
+        var speedItems = new List<(MenuItem Item, WalkSpeed Value)>();
+
+        foreach (var (label, value) in SpeedChoices)
+        {
+            var item = new MenuItem { Header = label, IsCheckable = true };
+            speedItems.Add((item, value));
+            speedItem.Items.Add(item);
+        }
+
+        void Sync()
+        {
+            roamingItem.IsChecked = _settings.RoamingEnabled;
+
+            foreach (var (item, value) in frequencyItems)
+            {
+                item.IsChecked = value == _settings.RoamingFrequency;
+            }
+
+            foreach (var (item, value) in speedItems)
+            {
+                item.IsChecked = value == _settings.WalkSpeed;
+            }
+        }
+
+        roamingItem.Click += (_, _) =>
+            SetRoamingEnabled(roamingItem.IsChecked);
+
+        foreach (var (item, value) in frequencyItems)
+        {
+            item.Click += (_, _) =>
+            {
+                SetRoamingFrequency(value);
+                Sync();
+            };
+        }
+
+        foreach (var (item, value) in speedItems)
+        {
+            item.Click += (_, _) =>
+            {
+                SetWalkSpeed(value);
+                Sync();
+            };
+        }
+
+        SettingsMenuItem.Items.Add(roamingItem);
+        SettingsMenuItem.Items.Add(frequencyItem);
+        SettingsMenuItem.Items.Add(speedItem);
+        SettingsMenuItem.SubmenuOpened += (_, _) => Sync();
+        Sync();
+    }
+
+    // 系統匣選單（WinForms）的「設定」子選單。
+    private Forms.ToolStripMenuItem CreateTraySettingsMenu()
+    {
+        var settingsItem = new Forms.ToolStripMenuItem("設定");
+
+        var roamingItem = new Forms.ToolStripMenuItem("啟用漫遊")
+        {
+            CheckOnClick = true
+        };
+
+        var frequencyItem = new Forms.ToolStripMenuItem("漫遊頻率");
+        var frequencyItems =
+            new List<(Forms.ToolStripMenuItem Item, RoamingFrequency Value)>();
+
+        foreach (var (label, value) in FrequencyChoices)
+        {
+            var item = new Forms.ToolStripMenuItem(label);
+            frequencyItems.Add((item, value));
+            frequencyItem.DropDownItems.Add(item);
+        }
+
+        var speedItem = new Forms.ToolStripMenuItem("走路速度");
+        var speedItems =
+            new List<(Forms.ToolStripMenuItem Item, WalkSpeed Value)>();
+
+        foreach (var (label, value) in SpeedChoices)
+        {
+            var item = new Forms.ToolStripMenuItem(label);
+            speedItems.Add((item, value));
+            speedItem.DropDownItems.Add(item);
+        }
+
+        void Sync()
+        {
+            roamingItem.Checked = _settings.RoamingEnabled;
+
+            foreach (var (item, value) in frequencyItems)
+            {
+                item.Checked = value == _settings.RoamingFrequency;
+            }
+
+            foreach (var (item, value) in speedItems)
+            {
+                item.Checked = value == _settings.WalkSpeed;
+            }
+        }
+
+        roamingItem.Click += (_, _) =>
+            SetRoamingEnabled(roamingItem.Checked);
+
+        foreach (var (item, value) in frequencyItems)
+        {
+            item.Click += (_, _) =>
+            {
+                SetRoamingFrequency(value);
+                Sync();
+            };
+        }
+
+        foreach (var (item, value) in speedItems)
+        {
+            item.Click += (_, _) =>
+            {
+                SetWalkSpeed(value);
+                Sync();
+            };
+        }
+
+        settingsItem.DropDownItems.Add(roamingItem);
+        settingsItem.DropDownItems.Add(frequencyItem);
+        settingsItem.DropDownItems.Add(speedItem);
+
+        _syncTraySettings = Sync;
+        Sync();
+
+        return settingsItem;
+    }
+}

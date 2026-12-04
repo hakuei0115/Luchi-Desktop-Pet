@@ -63,6 +63,9 @@
 
             <Image.ContextMenu>
                 <ContextMenu>
+                    <MenuItem x:Name="SettingsMenuItem"
+                            Header="設定" />
+                    <Separator />
                     <MenuItem Header="隱藏露希"
                             Click="HideMenuItem_Click" />
                     <Separator />

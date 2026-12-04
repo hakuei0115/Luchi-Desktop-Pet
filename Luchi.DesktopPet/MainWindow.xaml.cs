@@ -82,6 +82,7 @@ namespace Luchi.DesktopPet
 
             PetImage.Source = _idleSprite;
 
+            InitializeSettingsMenu();
             InitializeRoaming();
             InitializePetState();
 
@@ -128,6 +129,8 @@ namespace Luchi.DesktopPet
                 null,
                 TrayHideMenuItem_Click);
 
+            menu.Items.Add(CreateTraySettingsMenu());
+
             menu.Items.Add(new Forms.ToolStripSeparator());
 
             menu.Items.Add(
@@ -137,6 +140,8 @@ namespace Luchi.DesktopPet
 
             menu.Opening += (sender, e) =>
             {
+                _syncTraySettings();
+
                 bool needsRestore =
                     !IsVisible || WindowState == WindowState.Minimized;
 
