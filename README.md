@@ -1,0 +1,86 @@
+# Luchi Desktop Pet（露希桌寵）
+
+Windows 桌面寵物「露希」，以 C#、WPF 和 .NET 10 開發。她會待在桌面最上層，自己四處走動，對點擊、拖曳有反應，久沒人理就會看書、難過、最後睡著。
+
+## 建置與執行
+
+需求：Windows 10/11、.NET 10 SDK（含 Windows Desktop 工作負載）。
+
+```powershell
+dotnet build Luchi.DesktopPet -c Release
+dotnet run --project Luchi.DesktopPet -c Release
+```
+
+也可以用 Visual Studio 開啟 `Luchi-Desktop-Pet.slnx` 直接執行。執行檔在 `Luchi.DesktopPet\bin\Release\net10.0-windows\Luchi.DesktopPet.exe`，圖片已內嵌在執行檔內，不需要另外複製素材。
+
+## 操作方式
+
+| 操作 | 反應 |
+| --- | --- |
+| 左鍵點擊 | 露希變開心，顯示「主人，怎麼了？」約 3 秒 |
+| 3 秒內連點 5 次 | 生氣，顯示「不要一直戳啦！」；生氣期間繼續點會維持生氣 |
+| 按住拖曳 | 驚訝；放開後回到待機 |
+| 右鍵 | 設定、隱藏露希、離開 |
+| 系統匣圖示 | 右鍵選單：顯示／隱藏、設定、離開；左鍵雙擊顯示露希 |
+
+隱藏或最小化時所有動作都會暫停，叫回後從待機重新開始。
+
+## 行為
+
+- **打招呼**：每次啟動後第一次顯示時揮手一次。
+- **漫遊**：待機一小段時間後，往左或往右走 120～220 px。約 30% 的機率會在路上停下來站 1～2 秒。走路時按下滑鼠會立即停步。
+- **久未互動**：從最後一次點擊或拖曳算起。滑鼠移動和漫遊不算互動。
+
+  | 時間 | 狀態 |
+  | --- | --- |
+  | 1 分鐘 | 看書（Reading） |
+  | 3 分鐘 | 難過，顯示「主人…不理我嗎？」 |
+  | 5 分鐘 | 睡著（Sleepy）；點擊叫醒，顯示「唔…主人？」 |
+
+## 設定
+
+右鍵或系統匣選單的「設定」可以調整：
+
+| 項目 | 選項 | 生效時機 |
+| --- | --- | --- |
+| 啟用漫遊 | 開／關 | 下一次漫遊倒數 |
+| 漫遊頻率 | 少（16～40 秒）、中（8～20 秒，預設）、多（4～10 秒） | 下一次漫遊倒數 |
+| 走路速度 | 慢 60、中 90（預設）、快 130 px/s | 下一次走路 |
+
+設定存在 `%AppData%\Luchi\settings.json`。刪除這個檔案就會回到預設值；檔案格式錯誤時也會使用預設值。
+
+## 程式結構
+
+`Luchi.DesktopPet` 專案：
+
+| 檔案 | 內容 |
+| --- | --- |
+| `MainWindow.PetState.cs` | 有限狀態機：`Idle`、`Walking`、`Interacting`、`Dragging`、`Reading`、`Sad`、`Sleeping`、`Suspended`。所有狀態切換都經過 `TransitionTo`，計時器回呼先檢查目前狀態。滑鼠事件也在這裡 |
+| `MainWindow.Roaming.cs` | 漫遊：路線選擇、Win32 移動視窗、DPI 與工作區邊界處理、途中停頓 |
+| `MainWindow.WalkAnimation.cs` | 走路影格（向左走是向右影格的水平翻轉） |
+| `MainWindow.IdleBlink.cs` | 待機眨眼 |
+| `MainWindow.Settings.cs`、`PetSettings.cs` | 設定選單與 JSON 設定檔 |
+| `MainWindow.xaml(.cs)` | 視窗、系統匣、右鍵選單 |
+| `PetSpriteFactory.cs` | 把素材統一校準到 280×280 畫布 |
+
+常用調整都是檔案開頭的常數：睡意階梯（`ReadingDelay`、`SadDelay`、`SleepDelay`）、連點生氣門檻（`AngryClickCount`、`AngryClickWindow`）、停頓機率（`WalkPauseChance`）。
+
+## 新增素材
+
+素材在 `Luchi.DesktopPet\Assets`，以 WPF `Resource` 內嵌，需在 `.csproj` 加 `None Remove` 與 `Resource Include`。
+
+每張圖都要用 `PetSpriteFactory.Create(路徑, 寬, 高, 頭頂 Y, 腳底錨點)` 校準，這樣不同表情切換時角色大小和腳底位置才不會跳動：
+
+1. 量測圖片中不透明像素（alpha > 40）的範圍。
+2. 頭頂 Y 取頭髮最高處（排除頭上的特效符號），腳底錨點取最低的鞋底，X 取腳底附近不透明像素的平均位置。
+3. 寬高會在執行時驗證，素材版本不對會直接丟出錯誤。
+
+已採用的素材與備選素材的取捨紀錄在專案外的角色設定資料夾。與現有素材風格不一致的圖（例如 Happy-1、Idle-1、Idle-3）是刻意不採用的。
+
+## 已知限制
+
+- 向左走是向右影格的翻轉，頭髮分邊和蝴蝶結位置會左右對調。
+- 角色大小目前固定，沒有設定選項。
+- 叫醒時暫用 Happy 代替睡眼惺忪的素材。
+- 尚未支援開機自動啟動。
+- 沒有自動化測試，驗收以 Windows Release 手動檢查為主。
