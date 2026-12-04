@@ -66,7 +66,7 @@ xUnit 單元測試，涵蓋不需要開視窗的邏輯：`PetSettings` 的讀寫
 | `PetStateMachine.cs`、`SystemPetClock.cs` | 有限狀態機的規則：`Idle`、`Walking`、`Interacting`、`Dragging`、`Reading`、`Sad`、`Sleeping`、`Suspended`。所有狀態切換都經過 `TransitionTo`，依序呼叫執行端的 `ExitState`、`EnterState`。不依賴視窗，時間由 `IPetClock` 提供 |
 | `MainWindow.PetState.cs` | 狀態機的執行端：狀態進出時的圖片、氣泡、計時器，以及把滑鼠與計時器事件轉交給狀態機 |
 | `MainWindow.Roaming.cs` | 漫遊：路線選擇、Win32 移動視窗、DPI 與工作區邊界處理、途中停頓 |
-| `MainWindow.WalkAnimation.cs` | 走路影格（向右、向左各 5 格，向左是專用影格） |
+| `MainWindow.WalkAnimation.cs` | 走路影格（向右、向左各 6 格循環，左右腳輪流抬起，向左是專用影格） |
 | `MainWindow.IdleBlink.cs` | 待機眨眼 |
 | `MainWindow.Settings.cs`、`PetSettings.cs` | 設定選單與 JSON 設定檔 |
 | `MainWindow.xaml(.cs)` | 視窗、系統匣、右鍵選單 |

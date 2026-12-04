@@ -14,10 +14,12 @@ public partial class MainWindow
     private const int WalkImageWidth = 1086;
     private const double WalkAnchorXLeft = WalkImageWidth - WalkAnchorX;
 
-    // 腳底（最低不透明像素）的 Y 座標，依 walk-1 ~ walk-5 順序。
-    private static readonly int[] WalkFootY = [1388, 1362, 1342, 1368, 1356];
-    // 向左走影格（walk-left-1 ~ 5）的腳底 Y 座標。
-    private static readonly int[] WalkFootYLeft = [1382, 1372, 1346, 1368, 1367];
+    // 6 格循環：落地、下沉、經過（左腳抬起）、跨出、蹬地、經過（右腳抬起），
+    // 讓抬腳的腳左右輪流出現，不再是同一隻腳一直在前。
+    // 腳底（最低不透明像素）的 Y 座標，依 walk-1 ~ walk-6 順序。
+    private static readonly int[] WalkFootY = [1388, 1380, 1373, 1386, 1372, 1375];
+    // 向左走影格（walk-left-1 ~ 6）的腳底 Y 座標。
+    private static readonly int[] WalkFootYLeft = [1382, 1381, 1377, 1395, 1383, 1378];
 
     private readonly DispatcherTimer _walkTimer = new();
     private ImageSource[] _walkFramesRight = [];
