@@ -38,7 +38,17 @@ public partial class MainWindow
         }
 
         _walkTimer.Interval = TimeSpan.FromMilliseconds(WalkFrameIntervalMs);
-        _walkTimer.Tick += (_, _) => ShowNextWalkFrame();
+        _walkTimer.Tick += (_, _) =>
+        {
+            if (_state == PetState.Walking)
+            {
+                ShowNextWalkFrame();
+            }
+            else
+            {
+                _walkTimer.Stop();
+            }
+        };
     }
 
     // 以畫布中線水平翻轉；腳底錨點位於中線上，翻轉後位置不變。

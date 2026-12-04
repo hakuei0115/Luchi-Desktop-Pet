@@ -1,11 +1,9 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
-using System.Windows;
-using System.Windows.Input;
-using System.Windows.Interop;
 using System.Windows.Threading;
 using Drawing = System.Drawing;
 using Forms = System.Windows.Forms;
+using System.Windows.Interop;
 
 namespace Luchi.DesktopPet;
 
@@ -29,56 +27,57 @@ public partial class MainWindow
     {
         InitializeWalkAnimation();
         _roamingTimer.Tick += RoamingTimer_Tick;
-        ContentRendered += (_, _) =>
-        {
-            if (!_roamingTimer.IsEnabled)
-            {
-                ScheduleRoaming();
-            }
-        };
-        IsVisibleChanged += (_, _) => ScheduleRoaming();
-        StateChanged += (_, _) => ScheduleRoaming();
     }
 
-    private bool IsRoamingWindowAvailable() =>
-        IsLoaded && IsVisible && WindowState == WindowState.Normal;
-
-    private bool CanRoam() =>
-        IsRoamingWindowAvailable() && !_isDraggingPet &&
-        !(PetImage.IsMouseCaptured && Mouse.LeftButton == MouseButtonState.Pressed) &&
-        !_bubbleTimer.IsEnabled && !ReferenceEquals(PetImage.Source, _happySprite);
-
-    private void ScheduleRoaming()
-    {
-        StopRoaming();
-
-        if (IsRoamingWindowAvailable())
-        {
-            _roamingTimer.Interval = RoamingIdleDelay;
-            _roamingTimer.Start();
-        }
-    }
-
-    private void StopRoaming()
+    // Idle：開始倒數，到期後嘗試漫遊。
+    private void StartRoamingCountdown()
     {
         _roamingTimer.Stop();
-        _roamingMotion = null;
-        _roamingClock.Reset();
-        StopWalkAnimation();
+        _roamingTimer.Interval = RoamingIdleDelay;
+        _roamingTimer.Start();
     }
 
-    private void ResumeIdleActivities()
+    private bool CanRoam() =>
+        _state == PetState.Idle && !_isPressPending && IsPetWindowAvailable();
+
+    // 進入 Walking：_roamingMotion 已由 UpdateRoaming 設定。
+    private void EnterWalking()
     {
-        ScheduleRoaming();
-        ScheduleIdleBlink();
+        if (_roamingMotion is not { } motion)
+        {
+            TransitionTo(PetState.Idle);
+            return;
+        }
+
+        _roamingClock.Restart();
+        _roamingTimer.Interval = RoamingFrameInterval;
+        _roamingTimer.Start();
+
+        if (motion.Destination.X != motion.Start.Left)
+        {
+            StartWalkAnimation(motion.Destination.X > motion.Start.Left);
+        }
     }
 
     private void RoamingTimer_Tick(object? sender, EventArgs e)
     {
-        if (!CanRoam())
+        switch (_state)
         {
-            ScheduleRoaming();
-            return;
+            case PetState.Idle:
+                if (!CanRoam())
+                {
+                    StartRoamingCountdown();
+                    return;
+                }
+
+                break;
+
+            case PetState.Walking:
+                break;
+
+            default:
+                _roamingTimer.Stop();
+                return;
         }
 
         nint window = new WindowInteropHelper(this).Handle;
@@ -118,7 +117,7 @@ public partial class MainWindow
             return;
         }
 
-        if (_roamingMotion is not { } motion)
+        if (_state == PetState.Idle)
         {
             double scale = bounds.Width / ActualWidth;
             int distance = (int)Math.Round(Random.Shared.Next(MinRoamingDistance, MaxRoamingDistance + 1) * scale);
@@ -129,21 +128,20 @@ public partial class MainWindow
 
             if (destination == bounds.Location)
             {
-                ScheduleRoaming();
+                StartRoamingCountdown();
                 return;
-            }
-
-            PauseIdleBlink();
-            if (destination.X != bounds.Left)
-            {
-                StartWalkAnimation(destination.X > bounds.Left);
             }
 
             double travelDistance = double.Hypot(targetX - bounds.Left, targetY - bounds.Top);
             double duration = travelDistance / (RoamingSpeed * scale);
             _roamingMotion = new RoamingMotion(bounds, destination, duration, screen.DeviceName);
-            _roamingClock.Restart();
-            _roamingTimer.Interval = RoamingFrameInterval;
+            TransitionTo(PetState.Walking);
+            return;
+        }
+
+        if (_roamingMotion is not { } motion)
+        {
+            TransitionTo(PetState.Idle);
             return;
         }
 
@@ -154,32 +152,32 @@ public partial class MainWindow
         if (screen.DeviceName != motion.MonitorName || bounds.Size != motion.Start.Size ||
             !IsRoamingStepAllowed(bounds, workArea, next, motion.Destination))
         {
-            ResumeIdleActivities();
+            TransitionTo(PetState.Idle);
             return;
         }
 
         if (next != bounds.Location && !SetWindowPos(window, 0, x, y, 0, 0,
             SwpNoSize | SwpNoZOrder | SwpNoActivate))
         {
-            ResumeIdleActivities();
+            TransitionTo(PetState.Idle);
             return;
         }
 
         if (progress >= 1)
         {
-            ResumeIdleActivities();
+            TransitionTo(PetState.Idle);
         }
     }
 
     private void RetryRoaming()
     {
-        if (_roamingMotion is null)
+        if (_state == PetState.Walking)
         {
-            ScheduleRoaming();
+            TransitionTo(PetState.Idle);
         }
         else
         {
-            ResumeIdleActivities();
+            StartRoamingCountdown();
         }
     }
 

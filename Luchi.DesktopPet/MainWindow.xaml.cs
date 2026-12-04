@@ -3,7 +3,6 @@ using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
-using System.Windows.Threading;
 using Drawing = System.Drawing;
 using Forms = System.Windows.Forms;
 
@@ -15,12 +14,6 @@ namespace Luchi.DesktopPet
         private bool _isPressPending;
         private readonly ImageSource _idleSprite;
         private readonly ImageSource _happySprite;
-
-        private readonly DispatcherTimer _bubbleTimer =
-            new DispatcherTimer
-            {
-                Interval = TimeSpan.FromSeconds(3)
-            };
 
         private readonly Forms.ContextMenuStrip _trayMenu;
         private readonly Forms.NotifyIcon _trayIcon;
@@ -41,16 +34,8 @@ namespace Luchi.DesktopPet
 
             PetImage.Source = _idleSprite;
 
-            ContentRendered += (_, _) =>
-            {
-                if (!_idleBlinkTimer.IsEnabled)
-                {
-                    ScheduleIdleBlink();
-                }
-            };
             InitializeRoaming();
-
-            _bubbleTimer.Tick += BubbleTimer_Tick;
+            InitializePetState();
 
             _trayMenu = CreateTrayMenu();
 
@@ -66,36 +51,6 @@ namespace Luchi.DesktopPet
 
             _trayIcon.MouseDoubleClick += TrayIcon_MouseDoubleClick;
             _trayIcon.Visible = true;
-        }
-
-        private void ReturnToIdle()
-        {
-            HideSpeechBubble();
-            ResetPetScale();
-
-            PetImage.Source = _idleSprite;
-            ResumeIdleActivities();
-        }
-
-        private void PreviewIdleMenuItem_Click(
-            object sender,
-            RoutedEventArgs e)
-        {
-            EndPress();
-            ReturnToIdle();
-        }
-
-        private void PreviewHappyMenuItem_Click(
-            object sender,
-            RoutedEventArgs e)
-        {
-            EndPress();
-            StopRoaming();
-            PauseIdleBlink();
-            HideSpeechBubble();
-            ResetPetScale();
-
-            PetImage.Source = _happySprite;
         }
 
         private Forms.ContextMenuStrip CreateTrayMenu()
@@ -148,8 +103,8 @@ namespace Luchi.DesktopPet
 
         private void HidePet()
         {
-            EndPress();
-            ReturnToIdle();
+            // 先進入 Suspended，清除尚未完成的滑鼠操作，再隱藏視窗。
+            TransitionTo(PetState.Suspended);
             Hide();
         }
 
@@ -181,100 +136,6 @@ namespace Luchi.DesktopPet
             if (e.Button == Forms.MouseButtons.Left)
             {
                 ShowPet();
-            }
-        }
-
-        private void PetImage_MouseLeftButtonDown(
-            object sender,
-            MouseButtonEventArgs e)
-        {
-            if (e.LeftButton != MouseButtonState.Pressed)
-            {
-                return;
-            }
-
-            e.Handled = true;
-
-            ScheduleRoaming();
-            _pressStartPosition = e.GetPosition(this);
-            _isPressPending = PetImage.CaptureMouse();
-
-            if (!_isPressPending)
-            {
-                ResumeIdleActivities();
-            }
-        }
-
-        private void PetImage_MouseMove(
-            object sender,
-            MouseEventArgs e)
-        {
-            if (!_isPressPending)
-            {
-                return;
-            }
-
-            if (e.LeftButton != MouseButtonState.Pressed)
-            {
-                EndPress();
-                ResumeIdleActivities();
-                return;
-            }
-
-            if (!HasReachedDragThreshold(e.GetPosition(this)))
-            {
-                return;
-            }
-
-            e.Handled = true;
-
-            EndPress();
-            ReturnToIdle();
-
-            if (Mouse.LeftButton == MouseButtonState.Pressed)
-            {
-                DragPetWithBlinkPaused();
-            }
-        }
-
-        private void PetImage_MouseLeftButtonUp(
-            object sender,
-            MouseButtonEventArgs e)
-        {
-            if (!_isPressPending)
-            {
-                return;
-            }
-
-            e.Handled = true;
-
-            bool stayedWithinThreshold =
-                !HasReachedDragThreshold(e.GetPosition(this));
-
-            bool releasedInsideImage =
-                new Rect(PetImage.RenderSize)
-                    .Contains(e.GetPosition(PetImage));
-
-            EndPress();
-
-            if (stayedWithinThreshold && releasedInsideImage)
-            {
-                ShowClickReaction();
-            }
-            else
-            {
-                ResumeIdleActivities();
-            }
-        }
-
-        private void PetImage_LostMouseCapture(
-            object sender,
-            MouseEventArgs e)
-        {
-            if (_isPressPending)
-            {
-                _isPressPending = false;
-                ResumeIdleActivities();
             }
         }
 
@@ -345,30 +206,6 @@ namespace Luchi.DesktopPet
             PetScale.ScaleY = 1.0;
         }
 
-        private void ShowClickReaction()
-        {
-            PauseIdleBlink();
-            PetImage.Source = _happySprite;
-            PlayClickAnimation();
-
-            BubbleText.Text = "主人，怎麼了？";
-            SpeechBubble.Visibility = Visibility.Visible;
-
-            _bubbleTimer.Stop();
-            _bubbleTimer.Start();
-        }
-
-        private void HideSpeechBubble()
-        {
-            _bubbleTimer.Stop();
-            SpeechBubble.Visibility = Visibility.Hidden;
-        }
-
-        private void BubbleTimer_Tick(object? sender, EventArgs e)
-        {
-            ReturnToIdle();
-        }
-
         private void HideMenuItem_Click(
             object sender,
             RoutedEventArgs e)
@@ -385,12 +222,10 @@ namespace Luchi.DesktopPet
 
         private void Window_Closed(object? sender, EventArgs e)
         {
-            StopRoaming();
-            EndPress();
-            ResetPetScale();
+            TransitionTo(PetState.Suspended);
 
-            _bubbleTimer.Stop();
-            _bubbleTimer.Tick -= BubbleTimer_Tick;
+            _interactionTimer.Stop();
+            _interactionTimer.Tick -= InteractionTimer_Tick;
 
             _trayIcon.Visible = false;
             _trayIcon.MouseDoubleClick -= TrayIcon_MouseDoubleClick;
