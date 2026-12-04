@@ -134,9 +134,9 @@ public partial class MainWindow
             }
 
             PauseIdleBlink();
-            if (destination.X > bounds.Left)
+            if (destination.X != bounds.Left)
             {
-                StartWalkAnimation();
+                StartWalkAnimation(destination.X > bounds.Left);
             }
 
             double travelDistance = double.Hypot(targetX - bounds.Left, targetY - bounds.Top);
