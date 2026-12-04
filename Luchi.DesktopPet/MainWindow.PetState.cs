@@ -24,10 +24,12 @@ public partial class MainWindow
 
     private enum InteractionKind
     {
-        Click
+        Click,
+        Wave
     }
 
     private static readonly TimeSpan ClickReactionDuration = TimeSpan.FromSeconds(3);
+    private static readonly TimeSpan WaveDuration = TimeSpan.FromSeconds(2.5);
 
     private readonly DispatcherTimer _interactionTimer = new();
     private PetState _state = PetState.Suspended;
@@ -39,7 +41,17 @@ public partial class MainWindow
         Loaded += (_, _) => SyncWindowAvailability();
         IsVisibleChanged += (_, _) => SyncWindowAvailability();
         StateChanged += (_, _) => SyncWindowAvailability();
-        ContentRendered += (_, _) => SyncWindowAvailability();
+
+        // 第一次顯示後打招呼；之後從隱藏或最小化還原只回到 Idle。
+        ContentRendered += (_, _) =>
+        {
+            SyncWindowAvailability();
+
+            if (_state == PetState.Idle)
+            {
+                TransitionTo(PetState.Interacting, InteractionKind.Wave);
+            }
+        };
     }
 
     private bool IsPetWindowAvailable() =>
@@ -142,6 +154,12 @@ public partial class MainWindow
                 PlayClickAnimation();
                 ShowSpeechBubble("主人，怎麼了？");
                 _interactionTimer.Interval = ClickReactionDuration;
+                break;
+
+            case InteractionKind.Wave:
+                PetImage.Source = _waveSprite;
+                ResetPetScale();
+                _interactionTimer.Interval = WaveDuration;
                 break;
         }
 

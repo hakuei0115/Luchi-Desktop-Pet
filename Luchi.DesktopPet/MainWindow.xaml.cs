@@ -14,6 +14,7 @@ namespace Luchi.DesktopPet
         private bool _isPressPending;
         private readonly ImageSource _idleSprite;
         private readonly ImageSource _happySprite;
+        private readonly ImageSource _waveSprite;
 
         private readonly Forms.ContextMenuStrip _trayMenu;
         private readonly Forms.NotifyIcon _trayIcon;
@@ -31,6 +32,13 @@ namespace Luchi.DesktopPet
                 1377,
                 31,
                 new Point(568.5, 1365));
+
+            _waveSprite = PetSpriteFactory.Create(
+                "Assets/luchi-wave-2.png",
+                1199,
+                1312,
+                11,
+                new Point(552, 1302));
 
             PetImage.Source = _idleSprite;
 
