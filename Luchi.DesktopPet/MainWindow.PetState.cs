@@ -226,6 +226,10 @@ public partial class MainWindow : IPetHost
                 PlayIdleAction();
                 break;
 
+            case InteractionKind.EdgePeek:
+                PlayEdgePeek();
+                break;
+
             case InteractionKind.Chat:
                 PetImage.Source = _idleSprite;
                 ResetPetScale();

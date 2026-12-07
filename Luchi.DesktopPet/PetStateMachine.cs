@@ -35,7 +35,9 @@ internal enum InteractionKind
     // 待機時自己做一個小動作（打哈欠、伸懶腰、東張西望），播完回到 Idle。
     IdleAction,
     // 短時間內連續點擊太多次。
-    Angry
+    Angry,
+    // 漫遊走到螢幕左右邊緣：停下來往外張望一下。
+    EdgePeek
 }
 
 internal enum SleepTickResult
@@ -304,6 +306,15 @@ internal sealed class PetStateMachine
         if (State == PetState.Idle && !IsPressPending)
         {
             TransitionTo(PetState.Interacting, InteractionKind.IdleAction);
+        }
+    }
+
+    // 走路走到螢幕邊緣：停下來張望，到期後回 Idle。只有走路中才算。
+    public void EdgeReached()
+    {
+        if (State == PetState.Walking)
+        {
+            TransitionTo(PetState.Interacting, InteractionKind.EdgePeek);
         }
     }
 

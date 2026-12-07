@@ -32,6 +32,8 @@ public partial class MainWindow
     private readonly DispatcherTimer _roamingTimer = new();
     private readonly Stopwatch _roamingClock = new();
     private RoamingMotion? _roamingMotion;
+    // 目前這趟是不是走去休息地點（走到角落不做邊緣反應）。
+    private bool _walkIsRest;
     // 途中停頓：預定停下的進度（無則為 -1）、是否正在停頓、停頓開始時間與長度。
     private double _walkPauseAt = -1;
     private bool _walkPaused;
@@ -191,6 +193,7 @@ public partial class MainWindow
             double travelDistance = double.Hypot(targetX - bounds.Left, targetY - bounds.Top);
             double duration = travelDistance / (_settings.WalkSpeedPixelsPerSecond * scale * SizeFactor);
             _roamingMotion = new RoamingMotion(bounds, destination, duration, screen.DeviceName);
+            _walkIsRest = false;
             TransitionTo(PetState.Walking);
             return;
         }
@@ -234,7 +237,10 @@ public partial class MainWindow
 
         if (progress >= 1)
         {
-            TransitionTo(PetState.Idle);
+            if (!TryReactToEdge(workArea, motion.Destination, bounds.Width))
+            {
+                TransitionTo(PetState.Idle);
+            }
         }
         else if (_walkPauseAt >= 0 && progress >= _walkPauseAt)
         {
@@ -293,6 +299,7 @@ public partial class MainWindow
             double travelDistance = double.Hypot(target.X - bounds.Left, target.Y - bounds.Top);
             double duration = travelDistance / (_settings.WalkSpeedPixelsPerSecond * scale * SizeFactor);
             _roamingMotion = new RoamingMotion(bounds, target, duration, screen.DeviceName);
+            _walkIsRest = true;
             return true;
         }
         finally

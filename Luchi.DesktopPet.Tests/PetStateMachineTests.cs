@@ -546,6 +546,36 @@ public class PetStateMachineTests
         Assert.Equal(PetState.Falling, State(h));
     }
 
+    // ---- 邊緣反應 ----
+
+    [Fact]
+    public void EdgeReached_WhileWalking_PeeksThenReturnsToIdle()
+    {
+        var h = new Harness();
+        h.Go(PetState.Walking);
+
+        h.Machine.EdgeReached();
+
+        Assert.Equal(PetState.Interacting, State(h));
+        Assert.Equal(InteractionKind.EdgePeek, h.Machine.Interaction);
+        Assert.True(h.Machine.InteractionTimerElapsed());
+        Assert.Equal(PetState.Idle, State(h));
+    }
+
+    [Theory]
+    [InlineData((int)PetState.Idle)]
+    [InlineData((int)PetState.Dragging)]
+    [InlineData((int)PetState.Reading)]
+    public void EdgeReached_OutsideWalking_IsIgnored(int state)
+    {
+        var h = new Harness();
+        h.Go((PetState)state);
+
+        h.Machine.EdgeReached();
+
+        Assert.Equal((PetState)state, State(h));
+    }
+
     // ---- 待機小動作 ----
 
     [Fact]
