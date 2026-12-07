@@ -16,6 +16,9 @@ internal static class PetSizing
     internal const double BaseWindowWidth = 300;
     internal const double BaseWindowHeight = 380;
 
+    // 視窗下緣到腳底的透明留白（邏輯單位）：圖片畫布底部留白 10，加上畫布在列內置中的 10。
+    internal const double FootGapBelowDip = 20;
+
     // 視窗高度最多占工作區高度的比例，留空間給漫遊與對話氣泡。
     internal const double MaxWorkAreaFraction = 0.8;
 

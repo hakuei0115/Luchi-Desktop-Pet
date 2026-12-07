@@ -132,6 +132,10 @@ public partial class MainWindow : IPetHost
                 ResetPetScale();
                 break;
 
+            case PetState.Falling:
+                ExitFalling();
+                break;
+
             case PetState.Dragging:
             case PetState.Sleeping:
             case PetState.Suspended:
@@ -180,6 +184,10 @@ public partial class MainWindow : IPetHost
             case PetState.Dragging:
                 PetImage.Source = _surprisedSprite;
                 ResetPetScale();
+                break;
+
+            case PetState.Falling:
+                EnterFalling();
                 break;
 
             case PetState.Suspended:

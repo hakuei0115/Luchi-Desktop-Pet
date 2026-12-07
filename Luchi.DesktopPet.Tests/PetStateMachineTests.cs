@@ -26,6 +26,17 @@ public class PetStateMachineTests
 
         public int RestWalkRequests { get; private set; }
 
+        // 拖曳放開後要不要掉落（TryStartFall 的回傳值）。
+        public bool FallNeeded { get; set; }
+
+        public int FallRequests { get; private set; }
+
+        public bool TryStartFall()
+        {
+            FallRequests++;
+            return FallNeeded;
+        }
+
         public bool TryStartRestWalk()
         {
             RestWalkRequests++;
@@ -390,6 +401,151 @@ public class PetStateMachineTests
         Assert.Equal((PetState)expected, State(h));
     }
 
+    // ---- 拖放後掉落 ----
+
+    [Fact]
+    public void DragEnded_InMidAir_StartsFalling()
+    {
+        var h = new Harness { FallNeeded = true };
+        h.Go(PetState.Dragging);
+
+        h.Machine.DragEnded();
+
+        Assert.Equal(PetState.Falling, State(h));
+        Assert.Equal(["exit Dragging", "enter Falling"], h.Log);
+    }
+
+    [Fact]
+    public void DragEnded_OnTheGround_GoesStraightToIdle()
+    {
+        var h = new Harness { FallNeeded = false };
+        h.Go(PetState.Dragging);
+
+        h.Machine.DragEnded();
+
+        Assert.Equal(PetState.Idle, State(h));
+        Assert.Equal(1, h.FallRequests);
+    }
+
+    [Fact]
+    public void DragEnded_WindowHiddenMeanwhile_StaysSuspendedAndNeverAsksToFall()
+    {
+        var h = new Harness { FallNeeded = true };
+        h.Go(PetState.Dragging);
+        h.IsWindowAvailable = false;
+
+        h.Machine.DragEnded();
+
+        Assert.Equal(PetState.Suspended, State(h));
+        Assert.Equal(0, h.FallRequests);
+    }
+
+    [Fact]
+    public void DragEnded_WhenNotDragging_DoesNotAskToFall()
+    {
+        var h = new Harness { FallNeeded = true };
+        h.Go(PetState.Idle);
+
+        h.Machine.DragEnded();
+
+        Assert.Equal(0, h.FallRequests);
+        Assert.Equal(PetState.Idle, State(h));
+    }
+
+    [Fact]
+    public void FallLanded_ReturnsToIdle()
+    {
+        var h = new Harness();
+        h.Go(PetState.Falling);
+
+        h.Machine.FallLanded();
+
+        Assert.Equal(PetState.Idle, State(h));
+        Assert.Equal(["exit Falling", "enter Idle"], h.Log);
+    }
+
+    [Theory]
+    [InlineData((int)PetState.Idle)]
+    [InlineData((int)PetState.Walking)]
+    [InlineData((int)PetState.Dragging)]
+    [InlineData((int)PetState.Sleeping)]
+    [InlineData((int)PetState.Suspended)]
+    public void FallLanded_WhenNotFalling_IsIgnored(int state)
+    {
+        var h = new Harness();
+        h.Go((PetState)state);
+
+        h.Machine.FallLanded();
+
+        Assert.Equal((PetState)state, State(h));
+        Assert.Empty(h.Log);
+    }
+
+    [Fact]
+    public void PressWhileFalling_CatchesHerAndMarksInteraction()
+    {
+        var h = new Harness();
+        h.Go(PetState.Falling);
+        h.SinceLastInteraction = TimeSpan.FromSeconds(40);
+
+        h.Machine.PressStarted(captured: true);
+
+        Assert.Equal(PetState.Idle, State(h));
+        Assert.Equal(TimeSpan.Zero, h.SinceLastInteraction);
+    }
+
+    [Fact]
+    public void Falling_CaughtThenDraggedAgain_FallsAgainOnRelease()
+    {
+        var h = new Harness { FallNeeded = true };
+        h.Go(PetState.Falling);
+        h.Machine.PressStarted(captured: true);
+        h.Machine.IsPressPending = false;
+        h.Machine.DragStarted();
+
+        h.Machine.DragEnded();
+
+        Assert.Equal(PetState.Falling, State(h));
+    }
+
+    [Fact]
+    public void Falling_IgnoresSleepChatterAndHourlyWave()
+    {
+        var h = new Harness { Now = new DateTime(2026, 12, 4, 10, 1, 0) };
+        h.Go(PetState.Falling);
+        h.SinceLastInteraction = TimeSpan.FromMinutes(10);
+
+        Assert.Equal(SleepTickResult.Ignored, h.Machine.SleepTimerElapsed());
+        h.Machine.ChatterTick();
+        h.Machine.HourlyWaveTick();
+
+        Assert.Equal(PetState.Falling, State(h));
+        Assert.Empty(h.Log);
+    }
+
+    [Fact]
+    public void Falling_WindowHidden_Suspends()
+    {
+        var h = new Harness();
+        h.Go(PetState.Falling);
+        h.IsWindowAvailable = false;
+
+        h.Machine.SyncWindowAvailability();
+
+        Assert.Equal(PetState.Suspended, State(h));
+        Assert.Equal(["exit Falling", "enter Suspended"], h.Log);
+    }
+
+    [Fact]
+    public void Falling_InteractionTimerElapsedDoesNothing()
+    {
+        var h = new Harness();
+        h.Go(PetState.Falling);
+
+        Assert.False(h.Machine.InteractionTimerElapsed());
+        Assert.Equal(PetState.Falling, State(h));
+    }
+
     // ---- 觸摸位置與自言自語 ----
 
     [Fact]
@@ -504,6 +660,7 @@ public class PetStateMachineTests
     [InlineData((int)PetState.Walking)]
     [InlineData((int)PetState.Interacting)]
     [InlineData((int)PetState.Dragging)]
+    [InlineData((int)PetState.Falling)]
     [InlineData((int)PetState.Reading)]
     [InlineData((int)PetState.Sad)]
     [InlineData((int)PetState.Sleeping)]

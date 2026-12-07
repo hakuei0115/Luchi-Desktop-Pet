@@ -1,0 +1,134 @@
+using System.Diagnostics;
+using System.Windows.Interop;
+using System.Windows.Threading;
+using Drawing = System.Drawing;
+using Forms = System.Windows.Forms;
+
+namespace Luchi.DesktopPet;
+
+// 地面與掉落：露希站在工作列上緣（工作區下緣往下延伸腳底留白），
+// 被拖到半空中放開後，受重力掉回地面。規則在 GroundGeometry。
+public partial class MainWindow
+{
+    private static readonly TimeSpan FallFrameInterval = TimeSpan.FromMilliseconds(16);
+
+    private readonly DispatcherTimer _fallTimer = new();
+    private FallMotion? _fall;
+
+    // 視窗下緣到腳底的透明留白（實體像素）。dpiScale 是 Windows 縮放比例。
+    private int FootGapPx(double dpiScale) =>
+        (int)Math.Round(PetSizing.FootGapBelowDip * SizeFactor * dpiScale);
+
+    // 螢幕的「地面」區域：工作區下緣往下延伸腳底留白。
+    private Drawing.Rectangle GroundAreaOf(Forms.Screen screen, double dpiScale) =>
+        GroundGeometry.GroundArea(screen.WorkingArea, FootGapPx(dpiScale));
+
+    private void InitializeFall()
+    {
+        _fallTimer.Interval = FallFrameInterval;
+        _fallTimer.Tick += FallTimer_Tick;
+    }
+
+    bool IPetHost.TryStartFall() => TryStartFall();
+
+    // 實體座標：以 PerMonitorAwareV2 取得視窗位置與螢幕，離地面太遠就準備掉落。
+    private bool TryStartFall()
+    {
+        if (!IsPetWindowAvailable())
+        {
+            return false;
+        }
+
+        nint window = new WindowInteropHelper(this).Handle;
+        nint previousContext = SetThreadDpiAwarenessContext(PerMonitorAwareV2);
+        if (previousContext == 0)
+        {
+            return false;
+        }
+
+        try
+        {
+            if (!GetWindowRect(window, out NativeRect rect) || ActualWidth <= 0)
+            {
+                return false;
+            }
+
+            var bounds = Drawing.Rectangle.FromLTRB(rect.Left, rect.Top, rect.Right, rect.Bottom);
+            return PrepareFall(bounds, Forms.Screen.FromHandle(window));
+        }
+        finally
+        {
+            SetThreadDpiAwarenessContext(previousContext);
+        }
+    }
+
+    // 呼叫端已在 PerMonitorAwareV2 下。離地面太遠就設定掉落路線並回傳 true。
+    private bool PrepareFall(Drawing.Rectangle bounds, Forms.Screen screen)
+    {
+        double dpiScale = bounds.Width / ActualWidth;
+        Drawing.Rectangle ground = GroundAreaOf(screen, dpiScale);
+
+        if (!GroundGeometry.IsAboveGround(bounds, ground))
+        {
+            return false;
+        }
+
+        _fall = new FallMotion(
+            bounds.Left,
+            bounds.Top,
+            GroundGeometry.GroundTop(bounds, ground),
+            GroundGeometry.Gravity * dpiScale * SizeFactor,
+            Stopwatch.GetTimestamp());
+        return true;
+    }
+
+    private void EnterFalling()
+    {
+        PetImage.Source = _surprisedSprite;
+        ResetPetScale();
+        _fallTimer.Start();
+    }
+
+    private void ExitFalling()
+    {
+        _fallTimer.Stop();
+        _fall = null;
+    }
+
+    private void FallTimer_Tick(object? sender, EventArgs e)
+    {
+        if (_state != PetState.Falling || _fall is not { } fall)
+        {
+            _fallTimer.Stop();
+            return;
+        }
+
+        double elapsed = Stopwatch.GetElapsedTime(fall.StartTimestamp).TotalSeconds;
+        int top = GroundGeometry.FallTop(fall.StartTop, fall.GroundTop, elapsed, fall.Gravity);
+
+        nint window = new WindowInteropHelper(this).Handle;
+        nint previousContext = SetThreadDpiAwarenessContext(PerMonitorAwareV2);
+        bool moved;
+
+        try
+        {
+            moved = SetWindowPos(window, 0, fall.Left, top, 0, 0,
+                SwpNoSize | SwpNoZOrder | SwpNoActivate);
+        }
+        finally
+        {
+            if (previousContext != 0)
+            {
+                SetThreadDpiAwarenessContext(previousContext);
+            }
+        }
+
+        if (!moved || top >= fall.GroundTop)
+        {
+            _machine.FallLanded();
+        }
+    }
+
+    private readonly record struct FallMotion(
+        int Left, int StartTop, int GroundTop, double Gravity, long StartTimestamp);
+}

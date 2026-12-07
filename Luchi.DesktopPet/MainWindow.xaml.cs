@@ -29,6 +29,7 @@ namespace Luchi.DesktopPet
         {
             InitializeComponent();
             ApplySize(keepFootPosition: false);
+            PlaceAtStartupPosition();
 
             _idleSprite = InitializeIdleBlink();
 
@@ -107,6 +108,15 @@ namespace Luchi.DesktopPet
 
             _trayIcon.MouseDoubleClick += TrayIcon_MouseDoubleClick;
             _trayIcon.Visible = true;
+        }
+
+        // 一開始出現在主螢幕工作區的底部中央，腳底踩在工作列上緣。
+        private void PlaceAtStartupPosition()
+        {
+            Rect work = SystemParameters.WorkArea;
+
+            Left = work.Left + (work.Width - Width) / 2;
+            Top = work.Bottom + PetSizing.FootGapBelowDip * SizeFactor - Height;
         }
 
         private static Drawing.Icon LoadTrayIcon()

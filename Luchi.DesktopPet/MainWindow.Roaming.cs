@@ -39,6 +39,7 @@ public partial class MainWindow
     private void InitializeRoaming()
     {
         InitializeWalkAnimation();
+        InitializeFall();
         _roamingTimer.Tick += RoamingTimer_Tick;
     }
 
@@ -136,7 +137,9 @@ public partial class MainWindow
 
         var bounds = Drawing.Rectangle.FromLTRB(rect.Left, rect.Top, rect.Right, rect.Bottom);
         Forms.Screen screen = Forms.Screen.FromHandle(window);
-        Drawing.Rectangle workArea = screen.WorkingArea;
+        double scale = bounds.Width / ActualWidth;
+        // 漫遊在「地面」區域內：工作區下緣往下延伸腳底留白，腳底剛好踩在工作列上緣。
+        Drawing.Rectangle workArea = GroundAreaOf(screen, scale);
 
         if (!RoamingGeometry.CanRoamWithinWorkArea(bounds, workArea))
         {
@@ -146,7 +149,13 @@ public partial class MainWindow
 
         if (_state == PetState.Idle)
         {
-            double scale = bounds.Width / ActualWidth;
+            // 不在地面上（例如工作列改變）：先掉下去，再繼續漫遊。
+            if (PrepareFall(bounds, screen))
+            {
+                TransitionTo(PetState.Falling);
+                return;
+            }
+
             bool isFar = Random.Shared.NextDouble() < FarRoamingChance;
             double sizedScale = scale * SizeFactor;
             int distance = RoamingGeometry.ChooseRoamingDistance(
@@ -250,14 +259,14 @@ public partial class MainWindow
 
             var bounds = Drawing.Rectangle.FromLTRB(rect.Left, rect.Top, rect.Right, rect.Bottom);
             Forms.Screen screen = Forms.Screen.FromHandle(window);
-            Drawing.Rectangle workArea = screen.WorkingArea;
+            double scale = bounds.Width / ActualWidth;
+            Drawing.Rectangle workArea = GroundAreaOf(screen, scale);
 
             if (!RoamingGeometry.CanRoamWithinWorkArea(bounds, workArea))
             {
                 return false;
             }
 
-            double scale = bounds.Width / ActualWidth;
             Drawing.Point target = RoamingGeometry.SelectRestTarget(bounds, workArea);
             if (RoamingGeometry.IsAtRestSpot(bounds, target, (int)Math.Round(RestSpotTolerance * scale)))
             {

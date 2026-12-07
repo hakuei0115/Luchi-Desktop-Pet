@@ -10,6 +10,8 @@ internal enum PetState
     Interacting,
     // 由滑鼠控制視窗位置，顯示 Surprised。
     Dragging,
+    // 放開後在半空中，受重力掉到地面；保持 Surprised，落地後回到 Idle。
+    Falling,
     // 久未互動的第一階段：自己看書。停止眨眼與漫遊。
     Reading,
     // 久未互動的第二階段：難過並顯示氣泡吸引注意。停止眨眼與漫遊。
@@ -66,6 +68,10 @@ internal interface IPetHost
     void ExitState(PetState state);
 
     void EnterState(PetState state, InteractionKind interaction);
+
+    // 拖曳放開後呼叫：若露希離地面還有一段距離，就準備好掉落並回傳 true，
+    // 由狀態機切到 Falling；否則回傳 false。視窗不可用時也回傳 false。
+    bool TryStartFall();
 
     // 久未互動要開始休息（看書）前呼叫：若露希離休息地點（螢幕底部角落）還有一段距離，
     // 就準備好走過去的路線並回傳 true，由狀態機切到 Walking；否則回傳 false，就地休息。
@@ -177,8 +183,9 @@ internal sealed class PetStateMachine
         _clock.MarkInteraction();
         IsPressPending = captured;
 
-        // 走路時按下左鍵立即停步。進行中的 Interacting 則等判定結果。
-        if (State == PetState.Walking)
+        // 走路時按下左鍵立即停步，掉落中按下則在半空接住她。
+        // 進行中的 Interacting 則等判定結果。
+        if (State == PetState.Walking || State == PetState.Falling)
         {
             TransitionTo(PetState.Idle);
         }
@@ -212,10 +219,20 @@ internal sealed class PetStateMachine
 
     public void DragStarted() => TransitionTo(PetState.Dragging);
 
-    // 拖曳結束。拖曳期間若已隱藏或最小化，保持 Suspended。
+    // 拖曳結束。拖曳期間若已隱藏或最小化，保持 Suspended；放在半空中就掉下來。
     public void DragEnded()
     {
         if (State == PetState.Dragging)
+        {
+            bool falls = _host.IsWindowAvailable && _host.TryStartFall();
+            TransitionTo(falls ? PetState.Falling : PetState.Idle);
+        }
+    }
+
+    // 落到地面。
+    public void FallLanded()
+    {
+        if (State == PetState.Falling)
         {
             TransitionTo(PetState.Idle);
         }

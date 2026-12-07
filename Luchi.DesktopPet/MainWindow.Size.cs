@@ -31,6 +31,7 @@ public partial class MainWindow
     // 套用設定的大小。keepFootPosition 為 true 時，縮放後腳底中心維持原位並留在工作區內。
     private void ApplySize(bool keepFootPosition)
     {
+        double oldFactor = SizeFactor;
         _effectiveSize = PetSizing.Resolve(
             _settings.Size,
             WorkAreaHeightDip());
@@ -53,8 +54,10 @@ public partial class MainWindow
 
         if (keepFootPosition && IsLoaded)
         {
+            // 腳底（視窗下緣往上一個腳底留白）與水平中心維持不變。
             Left += (oldWidth - newWidth) / 2;
-            Top += oldHeight - newHeight;
+            Top += oldHeight - newHeight +
+                PetSizing.FootGapBelowDip * (factor - oldFactor);
             KeepInsideWorkArea();
         }
     }
@@ -68,7 +71,9 @@ public partial class MainWindow
         double left = screen.WorkingArea.Left / dpi.DpiScaleX;
         double top = screen.WorkingArea.Top / dpi.DpiScaleY;
         double right = screen.WorkingArea.Right / dpi.DpiScaleX;
-        double bottom = screen.WorkingArea.Bottom / dpi.DpiScaleY;
+        // 視窗下緣可以延伸到工作區下緣之下一個腳底留白，讓腳底踩在工作列上緣。
+        double bottom = screen.WorkingArea.Bottom / dpi.DpiScaleY +
+            PetSizing.FootGapBelowDip * SizeFactor;
 
         Left = Math.Max(left, Math.Min(Left, right - Width));
         Top = Math.Max(top, Math.Min(Top, bottom - Height));

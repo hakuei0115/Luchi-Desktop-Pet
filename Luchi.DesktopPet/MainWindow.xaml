@@ -10,7 +10,7 @@
         Background="Transparent"
         Topmost="True"
         ShowInTaskbar="True"
-        WindowStartupLocation="CenterScreen"
+        WindowStartupLocation="Manual"
         Closed="Window_Closed">
 
     <Grid x:Name="RootGrid">

@@ -33,7 +33,7 @@ dotnet publish Luchi.DesktopPet -c Release -r win-x64 --self-contained true -p:P
 dotnet test Luchi.DesktopPet.Tests
 ```
 
-xUnit 單元測試，涵蓋不需要開視窗的邏輯：`PetSettings` 的讀寫、預設值與損毀檔案處理，`PetSizing` 的倍率與放不放得下規則，`RoamingGeometry` 的邊界與路線選擇，`PetDialogue` 的台詞挑選（同情境不連續重複）、`PetTouch` 的頭與身體判定，`IdleLadder` 的久未互動階梯、`ClickReactionPolicy` 的連點生氣規則，`HourlyWavePolicy` 的整點揮手規則，以及 `PetStateMachine` 的狀態轉換（按下、點擊、拖曳、叫回、睡意階梯、整點揮手）。畫面、動畫與視窗行為沒有自動化測試，仍以 Windows Release 手動驗收為主。
+xUnit 單元測試，涵蓋不需要開視窗的邏輯：`PetSettings` 的讀寫、預設值與損毀檔案處理，`PetSizing` 的倍率與放不放得下規則，`RoamingGeometry` 的邊界與路線選擇，`GroundGeometry` 的地面與自由落體，`PetDialogue` 的台詞挑選（同情境不連續重複）、`PetTouch` 的頭與身體判定，`IdleLadder` 的久未互動階梯、`ClickReactionPolicy` 的連點生氣規則，`HourlyWavePolicy` 的整點揮手規則，以及 `PetStateMachine` 的狀態轉換（按下、點擊、拖曳、叫回、睡意階梯、整點揮手）。畫面、動畫與視窗行為沒有自動化測試，仍以 Windows Release 手動驗收為主。
 
 ## 操作方式
 
@@ -42,7 +42,7 @@ xUnit 單元測試，涵蓋不需要開視窗的邏輯：`PetSettings` 的讀寫
 | 左鍵點擊身體 | 露希變開心，隨機說一句話（例如「主人，怎麼了？」）約 3 秒 |
 | 左鍵點擊頭 | 圖片上方約 47%（臉和上半部頭髮）。閉上眼睛享受，隨機說一句摸頭的話（例如「嘿嘿，好舒服～」）約 3 秒 |
 | 3 秒內連點 5 次 | 生氣，隨機說一句生氣的話（例如「不要一直戳啦！」）；生氣期間繼續點會維持生氣 |
-| 按住拖曳 | 驚訝；放開後回到待機 |
+| 按住拖曳 | 驚訝；放開時如果在半空中，她會受重力掉回工作列上，落地後回到待機。掉落途中再按住可以把她接住 |
 | 右鍵 | 設定、隱藏露希、離開 |
 | 系統匣圖示 | 右鍵選單：顯示／隱藏、設定、離開；左鍵雙擊顯示露希 |
 
@@ -50,6 +50,7 @@ xUnit 單元測試，涵蓋不需要開視窗的邏輯：`PetSettings` 的讀寫
 
 ## 行為
 
+- **站在工作列上**：啟動時出現在主螢幕底部中央，腳底踩在工作列上緣；漫遊只在水平方向移動，高度不變。
 - **揮手**：啟動後第一次顯示、每次從隱藏或最小化叫回、每個整點（整點後 5 分鐘內，且她正在待機時）都會揮手一次。叫醒時不揮手。
 - **漫遊**：待機一小段時間後，往左或往右走 120～220 px；約 1/4 的機率改走很遠的一段（工作區寬度的 35%～70%），慢慢逛遍整個螢幕。約 30% 的機率會在路上停下來站 1～2 秒。走路時按下滑鼠會立即停步。
 - **久未互動**：從最後一次點擊或拖曳算起。滑鼠移動和漫遊不算互動。要開始看書之前，她會先走到離她比較近的那一側的螢幕底部角落，再坐下來看書、難過、睡覺，不會睡在螢幕中央。關閉漫遊時不走，就地休息。被叫醒後留在原地繼續待機。
@@ -82,7 +83,7 @@ xUnit 單元測試，涵蓋不需要開視窗的邏輯：`PetSettings` 的讀寫
 
 | 檔案 | 內容 |
 | --- | --- |
-| `PetStateMachine.cs`、`SystemPetClock.cs` | 有限狀態機的規則：`Idle`、`Walking`、`Interacting`、`Dragging`、`Reading`、`Sad`、`Sleeping`、`Suspended`。所有狀態切換都經過 `TransitionTo`，依序呼叫執行端的 `ExitState`、`EnterState`。不依賴視窗，時間由 `IPetClock` 提供 |
+| `PetStateMachine.cs`、`SystemPetClock.cs` | 有限狀態機的規則：`Idle`、`Walking`、`Interacting`、`Dragging`、`Falling`、`Reading`、`Sad`、`Sleeping`、`Suspended`。所有狀態切換都經過 `TransitionTo`，依序呼叫執行端的 `ExitState`、`EnterState`。不依賴視窗，時間由 `IPetClock` 提供 |
 | `MainWindow.PetState.cs` | 狀態機的執行端：狀態進出時的圖片、氣泡、計時器，以及把滑鼠與計時器事件轉交給狀態機 |
 | `MainWindow.Roaming.cs` | 漫遊：路線選擇、Win32 移動視窗、DPI 與工作區邊界處理、途中停頓 |
 | `MainWindow.WalkAnimation.cs` | 走路影格（向右、向左各 6 格循環，左右腳輪流抬起，向左是專用影格） |
@@ -92,6 +93,7 @@ xUnit 單元測試，涵蓋不需要開視窗的邏輯：`PetSettings` 的讀寫
 | `MainWindow.Size.cs`、`PetSizing.cs` | 角色大小：視窗縮放與位置保持（視窗端），倍率與放不放得下的規則（純函式） |
 | `MainWindow.xaml(.cs)` | 視窗、系統匣、右鍵選單 |
 | `IdleLadder.cs`、`ClickReactionPolicy.cs`、`HourlyWavePolicy.cs` | 不依賴視窗的規則：久未互動的階梯與門檻（預設 1、3、5 分鐘）、連點生氣（3 秒內 5 次）、整點揮手 |
+| `MainWindow.Fall.cs`、`GroundGeometry.cs` | 地面與掉落：視窗端的掉落動畫與 Win32 移動，以及地面區域（工作區下緣往下延伸腳底留白）、離地判定與自由落體的純函式 |
 | `RoamingGeometry.cs` | 漫遊的路線規則（邊界、目標位置），都是純函式 |
 | `PetSpriteFactory.cs` | 把素材統一校準到 280×280 畫布 |
 
