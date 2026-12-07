@@ -37,7 +37,9 @@ internal enum InteractionKind
     // 短時間內連續點擊太多次。
     Angry,
     // 漫遊走到螢幕左右邊緣：停下來往外張望一下。
-    EdgePeek
+    EdgePeek,
+    // 掉到地面的瞬間：身體壓扁再彈回，播完回到 Idle。
+    Landing
 }
 
 internal enum SleepTickResult
@@ -233,12 +235,12 @@ internal sealed class PetStateMachine
         }
     }
 
-    // 落到地面。
+    // 落到地面：先播落地動畫，到期後回 Idle。
     public void FallLanded()
     {
         if (State == PetState.Falling)
         {
-            TransitionTo(PetState.Idle);
+            TransitionTo(PetState.Interacting, InteractionKind.Landing);
         }
     }
 

@@ -1,5 +1,7 @@
 using System.Diagnostics;
 using System.Windows.Interop;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using Drawing = System.Drawing;
 using Forms = System.Windows.Forms;
@@ -87,6 +89,32 @@ public partial class MainWindow
         PetImage.Source = _surprisedSprite;
         ResetPetScale();
         _fallTimer.Start();
+    }
+
+    // 落地動畫：維持驚訝的臉，身體以腳底為軸壓扁（變矮變寬），再彈回去並稍微過頭，最後回到原樣。
+    private static readonly TimeSpan LandingDuration = TimeSpan.FromMilliseconds(320);
+
+    private void PlayLanding()
+    {
+        HideSpeechBubble();
+        ResetPetScale();
+        PetImage.Source = _surprisedSprite;
+
+        static DoubleAnimationUsingKeyFrames Keys(double squash, double overshoot) => new()
+        {
+            FillBehavior = FillBehavior.Stop,
+            KeyFrames =
+            {
+                new LinearDoubleKeyFrame(1.0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(0))),
+                new EasingDoubleKeyFrame(squash, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(80)), new QuadraticEase { EasingMode = EasingMode.EaseOut }),
+                new EasingDoubleKeyFrame(overshoot, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(200)), new QuadraticEase { EasingMode = EasingMode.EaseOut }),
+                new EasingDoubleKeyFrame(1.0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(320)), new QuadraticEase { EasingMode = EasingMode.EaseInOut })
+            }
+        };
+
+        PetScale.BeginAnimation(ScaleTransform.ScaleYProperty, Keys(0.84, 1.03));
+        PetScale.BeginAnimation(ScaleTransform.ScaleXProperty, Keys(1.08, 0.99));
+        _interactionTimer.Interval = LandingDuration;
     }
 
     private void ExitFalling()

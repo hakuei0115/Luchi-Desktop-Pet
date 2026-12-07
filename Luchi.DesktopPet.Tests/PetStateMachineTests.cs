@@ -453,15 +453,18 @@ public class PetStateMachineTests
     }
 
     [Fact]
-    public void FallLanded_ReturnsToIdle()
+    public void FallLanded_PlaysLandingThenReturnsToIdle()
     {
         var h = new Harness();
         h.Go(PetState.Falling);
 
         h.Machine.FallLanded();
 
+        Assert.Equal(PetState.Interacting, State(h));
+        Assert.Equal(InteractionKind.Landing, h.Machine.Interaction);
+        Assert.Equal(["exit Falling", "enter Interacting"], h.Log);
+        Assert.True(h.Machine.InteractionTimerElapsed());
         Assert.Equal(PetState.Idle, State(h));
-        Assert.Equal(["exit Falling", "enter Idle"], h.Log);
     }
 
     [Theory]

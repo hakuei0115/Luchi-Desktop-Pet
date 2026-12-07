@@ -33,7 +33,7 @@ dotnet publish Luchi.DesktopPet -c Release -r win-x64 --self-contained true -p:P
 dotnet test Luchi.DesktopPet.Tests
 ```
 
-xUnit 單元測試，涵蓋不需要開視窗的邏輯：`PetSettings` 的讀寫、預設值與損毀檔案處理，`PetSizing` 的倍率與放不放得下規則，`RoamingGeometry` 的邊界與路線選擇，`GroundGeometry` 的地面與自由落體，`PetDialogue` 的台詞挑選、`NoRepeat` 的不連續重複挑選、`PetTouch` 的頭與身體判定，`IdleLadder` 的久未互動階梯、`ClickReactionPolicy` 的連點生氣規則，`HourlyWavePolicy` 的整點揮手規則，以及 `PetStateMachine` 的狀態轉換（按下、點擊、拖曳、叫回、睡意階梯、整點揮手、邊緣反應）。畫面、動畫與視窗行為沒有自動化測試，仍以 Windows Release 手動驗收為主。
+xUnit 單元測試，涵蓋不需要開視窗的邏輯：`PetSettings` 的讀寫、預設值與損毀檔案處理，`PetSizing` 的倍率與放不放得下規則，`RoamingGeometry` 的邊界與路線選擇，`GroundGeometry` 的地面與自由落體，`PetDialogue` 的台詞挑選、`NoRepeat` 的不連續重複挑選、`PetTouch` 的頭與身體判定，`IdleLadder` 的久未互動階梯、`ClickReactionPolicy` 的連點生氣規則，`HourlyWavePolicy` 的整點揮手規則，以及 `PetStateMachine` 的狀態轉換（按下、點擊、拖曳、叫回、睡意階梯、整點揮手、邊緣反應、落地）。畫面、動畫與視窗行為沒有自動化測試，仍以 Windows Release 手動驗收為主。
 
 ## 操作方式
 
@@ -42,7 +42,7 @@ xUnit 單元測試，涵蓋不需要開視窗的邏輯：`PetSettings` 的讀寫
 | 左鍵點擊身體 | 露希變開心，隨機說一句話（例如「主人，怎麼了？」）約 3 秒 |
 | 左鍵點擊頭 | 圖片上方約 47%（臉和上半部頭髮）。閉上眼睛享受，隨機說一句摸頭的話（例如「嘿嘿，好舒服～」）約 3 秒 |
 | 3 秒內連點 5 次 | 生氣，隨機說一句生氣的話（例如「不要一直戳啦！」）；生氣期間繼續點會維持生氣 |
-| 按住拖曳 | 驚訝；放開時如果在半空中，她會受重力掉回工作列上，落地後回到待機。掉落途中再按住可以把她接住 |
+| 按住拖曳 | 驚訝；放開時如果在半空中，她會受重力掉回工作列上，落地瞬間身體壓扁再彈回（約 0.3 秒），之後回到待機。掉落途中再按住可以把她接住 |
 | 右鍵 | 設定、隱藏露希、離開 |
 | 系統匣圖示 | 右鍵選單：顯示／隱藏、設定、離開；左鍵雙擊顯示露希 |
 
