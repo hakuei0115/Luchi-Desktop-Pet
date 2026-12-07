@@ -50,6 +50,8 @@ public partial class MainWindow : IPetHost
                 window: TimeSpan.FromSeconds(3)),
             new HourlyWavePolicy(DateTime.Now));
 
+        InitializeIdleActions();
+
         _interactionTimer.Tick += InteractionTimer_Tick;
         _sleepTimer.Tick += SleepTimer_Tick;
         _hourlyWaveTimer.Tick += (_, _) => _machine.HourlyWaveTick();
@@ -108,6 +110,7 @@ public partial class MainWindow : IPetHost
                 PauseIdleBlink();
                 _roamingTimer.Stop();
                 _sleepTimer.Stop();
+                _idleActionTimer.Stop();
                 break;
 
             case PetState.Reading:
@@ -128,6 +131,7 @@ public partial class MainWindow : IPetHost
 
             case PetState.Interacting:
                 _interactionTimer.Stop();
+                _actionFrameTimer.Stop();
                 HideSpeechBubble();
                 ResetPetScale();
                 break;
@@ -153,6 +157,7 @@ public partial class MainWindow : IPetHost
                 StartIdleBlink();
                 StartRoamingCountdown();
                 StartSleepCountdown();
+                StartIdleActionCountdown();
                 break;
 
             case PetState.Reading:
@@ -215,6 +220,10 @@ public partial class MainWindow : IPetHost
                 PlayClickAnimation();
                 ShowSpeechBubble(_dialogue.Pick(DialogueKind.HeadPat));
                 _interactionTimer.Interval = ClickReactionDuration;
+                break;
+
+            case InteractionKind.IdleAction:
+                PlayIdleAction();
                 break;
 
             case InteractionKind.Chat:

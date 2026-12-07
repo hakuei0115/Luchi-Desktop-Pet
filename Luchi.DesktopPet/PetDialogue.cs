@@ -73,21 +73,8 @@ internal sealed class PetDialogue
     public string Pick(DialogueKind kind)
     {
         string[] pool = Pools[kind];
-        int index;
-
-        if (pool.Length > 1 && _last.TryGetValue(kind, out int last))
-        {
-            // 從「不含上一句」的 n-1 句裡抽。
-            index = Math.Clamp(_next(pool.Length - 1), 0, pool.Length - 2);
-            if (index >= last)
-            {
-                index++;
-            }
-        }
-        else
-        {
-            index = Math.Clamp(_next(pool.Length), 0, pool.Length - 1);
-        }
+        int? last = _last.TryGetValue(kind, out int previous) ? previous : null;
+        int index = NoRepeat.Pick(pool.Length, last, _next);
 
         _last[kind] = index;
         return pool[index];

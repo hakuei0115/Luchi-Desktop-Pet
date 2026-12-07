@@ -33,7 +33,7 @@ dotnet publish Luchi.DesktopPet -c Release -r win-x64 --self-contained true -p:P
 dotnet test Luchi.DesktopPet.Tests
 ```
 
-xUnit 單元測試，涵蓋不需要開視窗的邏輯：`PetSettings` 的讀寫、預設值與損毀檔案處理，`PetSizing` 的倍率與放不放得下規則，`RoamingGeometry` 的邊界與路線選擇，`GroundGeometry` 的地面與自由落體，`PetDialogue` 的台詞挑選（同情境不連續重複）、`PetTouch` 的頭與身體判定，`IdleLadder` 的久未互動階梯、`ClickReactionPolicy` 的連點生氣規則，`HourlyWavePolicy` 的整點揮手規則，以及 `PetStateMachine` 的狀態轉換（按下、點擊、拖曳、叫回、睡意階梯、整點揮手）。畫面、動畫與視窗行為沒有自動化測試，仍以 Windows Release 手動驗收為主。
+xUnit 單元測試，涵蓋不需要開視窗的邏輯：`PetSettings` 的讀寫、預設值與損毀檔案處理，`PetSizing` 的倍率與放不放得下規則，`RoamingGeometry` 的邊界與路線選擇，`GroundGeometry` 的地面與自由落體，`PetDialogue` 的台詞挑選、`NoRepeat` 的不連續重複挑選、`PetTouch` 的頭與身體判定，`IdleLadder` 的久未互動階梯、`ClickReactionPolicy` 的連點生氣規則，`HourlyWavePolicy` 的整點揮手規則，以及 `PetStateMachine` 的狀態轉換（按下、點擊、拖曳、叫回、睡意階梯、整點揮手）。畫面、動畫與視窗行為沒有自動化測試，仍以 Windows Release 手動驗收為主。
 
 ## 操作方式
 
@@ -51,6 +51,7 @@ xUnit 單元測試，涵蓋不需要開視窗的邏輯：`PetSettings` 的讀寫
 ## 行為
 
 - **站在工作列上**：啟動時出現在主螢幕底部中央，腳底踩在工作列上緣；漫遊只在水平方向移動，高度不變。
+- **待機小動作**：待機時每隔 14～32 秒，她會自己做一個小動作：打哈欠、伸懶腰或東張西望（不會連續做同一個），約 2～3 秒。正在按著滑鼠、走路或其他狀態時不會做。
 - **揮手**：啟動後第一次顯示、每次從隱藏或最小化叫回、每個整點（整點後 5 分鐘內，且她正在待機時）都會揮手一次。叫醒時不揮手。
 - **漫遊**：待機一小段時間後，往左或往右走 120～220 px；約 1/4 的機率改走很遠的一段（工作區寬度的 35%～70%），慢慢逛遍整個螢幕。約 30% 的機率會在路上停下來站 1～2 秒。走路時按下滑鼠會立即停步。
 - **久未互動**：從最後一次點擊或拖曳算起。滑鼠移動和漫遊不算互動。要開始看書之前，她會先走到離她比較近的那一側的螢幕底部角落，再坐下來看書、難過、睡覺，不會睡在螢幕中央。關閉漫遊時不走，就地休息。被叫醒後留在原地繼續待機。
@@ -89,6 +90,7 @@ xUnit 單元測試，涵蓋不需要開視窗的邏輯：`PetSettings` 的讀寫
 | `MainWindow.WalkAnimation.cs` | 走路影格（向右、向左各 6 格循環，左右腳輪流抬起，向左是專用影格） |
 | `MainWindow.IdleBlink.cs` | 待機眨眼 |
 | `MainWindow.Settings.cs`、`PetSettings.cs` | 設定選單與 JSON 設定檔 |
+| `MainWindow.IdleActions.cs`、`NoRepeat.cs` | 待機小動作：挑動作與依序播放影格（視窗端），以及「隨機挑選但不連續重複」的純函式（台詞也用它） |
 | `PetDialogue.cs`、`PetTouch.cs` | 台詞：每種情境一組，隨機挑、不連續重複；點擊位置的頭與身體判定（純函式） |
 | `MainWindow.Size.cs`、`PetSizing.cs` | 角色大小：視窗縮放與位置保持（視窗端），倍率與放不放得下的規則（純函式） |
 | `MainWindow.xaml(.cs)` | 視窗、系統匣、右鍵選單 |
@@ -108,6 +110,8 @@ xUnit 單元測試，涵蓋不需要開視窗的邏輯：`PetSettings` 的讀寫
 1. 量測圖片中不透明像素（alpha > 40）的範圍。
 2. 頭頂 Y 取頭髮最高處（排除頭上的特效符號），腳底錨點取最低的鞋底，X 取腳底附近不透明像素的平均位置。
 3. 寬高會在執行時驗證，素材版本不對會直接丟出錯誤。
+
+待機小動作的影格（`luchi-yawn-*`、`luchi-stretch-*`、`luchi-look-*`）已對齊到待機圖的比例與腳底位置，統一是 1186×1627（比待機圖多 300 像素的上方空間，讓高舉的雙手不會被裁掉），參數固定為頭頂 Y 321、腳底錨點 (580, 1614)。
 
 已採用的素材與備選素材的取捨紀錄在專案外的角色設定資料夾。與現有素材風格不一致的圖（例如 Happy-1、Idle-1、Idle-3）是刻意不採用的。
 

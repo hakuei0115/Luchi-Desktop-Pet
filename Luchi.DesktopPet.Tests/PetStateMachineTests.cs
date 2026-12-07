@@ -546,6 +546,102 @@ public class PetStateMachineTests
         Assert.Equal(PetState.Falling, State(h));
     }
 
+    // ---- 待機小動作 ----
+
+    [Fact]
+    public void IdleActionTick_WhenIdle_StartsAnAction()
+    {
+        var h = new Harness();
+        h.Go(PetState.Idle);
+
+        h.Machine.IdleActionTick();
+
+        Assert.Equal(PetState.Interacting, State(h));
+        Assert.Equal(InteractionKind.IdleAction, h.Machine.Interaction);
+        Assert.Equal(["exit Idle", "enter Interacting"], h.Log);
+    }
+
+    [Fact]
+    public void IdleActionTick_DoesNotCountAsUserInteraction()
+    {
+        var h = new Harness();
+        h.Go(PetState.Idle);
+        h.SinceLastInteraction = TimeSpan.FromSeconds(45);
+
+        h.Machine.IdleActionTick();
+
+        Assert.Equal(TimeSpan.FromSeconds(45), h.SinceLastInteraction);
+    }
+
+    [Fact]
+    public void IdleAction_EndsBackInIdle()
+    {
+        var h = new Harness();
+        h.Go(PetState.Idle);
+        h.Machine.IdleActionTick();
+
+        Assert.True(h.Machine.InteractionTimerElapsed());
+        Assert.Equal(PetState.Idle, State(h));
+    }
+
+    [Fact]
+    public void IdleAction_ClickDuringAction_ReplacesItWithTheClickReaction()
+    {
+        var h = new Harness();
+        h.Go(PetState.Idle);
+        h.Machine.IdleActionTick();
+
+        h.Machine.Clicked(TouchZone.Body);
+
+        Assert.Equal(PetState.Interacting, State(h));
+        Assert.Equal(InteractionKind.Click, h.Machine.Interaction);
+    }
+
+    [Fact]
+    public void IdleAction_DoesNotMarkTheHourlyWaveAsHandled()
+    {
+        var h = new Harness { Now = new DateTime(2026, 12, 4, 10, 1, 0) };
+        h.Go(PetState.Idle);
+        h.Machine.IdleActionTick();
+        h.Machine.InteractionTimerElapsed();
+
+        h.Machine.HourlyWaveTick();
+
+        Assert.Equal(InteractionKind.Wave, h.Machine.Interaction);
+    }
+
+    [Theory]
+    [InlineData((int)PetState.Walking)]
+    [InlineData((int)PetState.Interacting)]
+    [InlineData((int)PetState.Dragging)]
+    [InlineData((int)PetState.Falling)]
+    [InlineData((int)PetState.Reading)]
+    [InlineData((int)PetState.Sad)]
+    [InlineData((int)PetState.Sleeping)]
+    [InlineData((int)PetState.Suspended)]
+    public void IdleActionTick_OutsideIdle_Skips(int state)
+    {
+        var h = new Harness();
+        h.Go((PetState)state);
+
+        h.Machine.IdleActionTick();
+
+        Assert.Equal((PetState)state, State(h));
+        Assert.Empty(h.Log);
+    }
+
+    [Fact]
+    public void IdleActionTick_WhilePressPending_Skips()
+    {
+        var h = new Harness();
+        h.Go(PetState.Idle);
+        h.Machine.IsPressPending = true;
+
+        h.Machine.IdleActionTick();
+
+        Assert.Equal(PetState.Idle, State(h));
+    }
+
     // ---- 觸摸位置與自言自語 ----
 
     [Fact]

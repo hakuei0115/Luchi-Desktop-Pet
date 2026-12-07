@@ -32,6 +32,8 @@ internal enum InteractionKind
     HeadPat,
     // 待機時自己說一句話。
     Chat,
+    // 待機時自己做一個小動作（打哈欠、伸懶腰、東張西望），播完回到 Idle。
+    IdleAction,
     // 短時間內連續點擊太多次。
     Angry
 }
@@ -293,6 +295,15 @@ internal sealed class PetStateMachine
                 canWave: State == PetState.Idle && !IsPressPending))
         {
             TransitionTo(PetState.Interacting, InteractionKind.Wave);
+        }
+    }
+
+    // 定期呼叫：待機小動作只在 Idle 且沒有按著滑鼠時發生，否則這次略過。
+    public void IdleActionTick()
+    {
+        if (State == PetState.Idle && !IsPressPending)
+        {
+            TransitionTo(PetState.Interacting, InteractionKind.IdleAction);
         }
     }
 
