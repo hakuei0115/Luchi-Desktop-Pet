@@ -19,6 +19,9 @@ public partial class MainWindow
     private static readonly TimeSpan RoamingFrameInterval = TimeSpan.FromMilliseconds(16);
     private const int MinRoamingDistance = 120;
     private const int MaxRoamingDistance = 220;
+    // 偶爾走很遠的機率；久未互動前走到休息地點時，容許的水平誤差（邏輯像素）。
+    private const double FarRoamingChance = 0.25;
+    private const int RestSpotTolerance = 12;
     private const uint SwpNoSize = 0x0001;
     private const uint SwpNoZOrder = 0x0004;
     private const uint SwpNoActivate = 0x0010;
@@ -144,8 +147,11 @@ public partial class MainWindow
         if (_state == PetState.Idle)
         {
             double scale = bounds.Width / ActualWidth;
-            int distance = (int)Math.Round(Random.Shared.Next(MinRoamingDistance, MaxRoamingDistance + 1) * scale * SizeFactor);
-            int minimumDistance = (int)Math.Round(MinRoamingDistance * scale * SizeFactor);
+            bool isFar = Random.Shared.NextDouble() < FarRoamingChance;
+            double sizedScale = scale * SizeFactor;
+            int distance = RoamingGeometry.ChooseRoamingDistance(
+                isFar, Random.Shared.NextDouble(), MinRoamingDistance, MaxRoamingDistance, sizedScale, workArea.Width);
+            int minimumDistance = (int)Math.Round(MinRoamingDistance * sizedScale);
             int targetX = RoamingGeometry.SelectRoamingTarget(bounds, workArea, distance, minimumDistance, Random.Shared.Next(2) == 0);
             int targetY = Math.Clamp(bounds.Top, workArea.Top, workArea.Bottom - bounds.Height);
             var destination = new Drawing.Point(targetX, targetY);
@@ -216,6 +222,56 @@ public partial class MainWindow
                     (MaxWalkPauseSeconds - MinWalkPauseSeconds));
             _roamingClock.Stop();
             StopWalkAnimation();
+        }
+    }
+
+    // 久未互動、要開始看書之前：走到離她近的那側底部角落。
+    // 已經在那裡、漫遊關閉或視窗不可用時回傳 false，就地休息。
+    private bool TryStartRestWalk()
+    {
+        if (!_settings.RoamingEnabled || !IsPetWindowAvailable())
+        {
+            return false;
+        }
+
+        nint window = new WindowInteropHelper(this).Handle;
+        nint previousContext = SetThreadDpiAwarenessContext(PerMonitorAwareV2);
+        if (previousContext == 0)
+        {
+            return false;
+        }
+
+        try
+        {
+            if (!GetWindowRect(window, out NativeRect rect) || ActualWidth <= 0)
+            {
+                return false;
+            }
+
+            var bounds = Drawing.Rectangle.FromLTRB(rect.Left, rect.Top, rect.Right, rect.Bottom);
+            Forms.Screen screen = Forms.Screen.FromHandle(window);
+            Drawing.Rectangle workArea = screen.WorkingArea;
+
+            if (!RoamingGeometry.CanRoamWithinWorkArea(bounds, workArea))
+            {
+                return false;
+            }
+
+            double scale = bounds.Width / ActualWidth;
+            Drawing.Point target = RoamingGeometry.SelectRestTarget(bounds, workArea);
+            if (RoamingGeometry.IsAtRestSpot(bounds, target, (int)Math.Round(RestSpotTolerance * scale)))
+            {
+                return false;
+            }
+
+            double travelDistance = double.Hypot(target.X - bounds.Left, target.Y - bounds.Top);
+            double duration = travelDistance / (_settings.WalkSpeedPixelsPerSecond * scale * SizeFactor);
+            _roamingMotion = new RoamingMotion(bounds, target, duration, screen.DeviceName);
+            return true;
+        }
+        finally
+        {
+            SetThreadDpiAwarenessContext(previousContext);
         }
     }
 

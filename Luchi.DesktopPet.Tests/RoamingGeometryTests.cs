@@ -178,4 +178,82 @@ public class RoamingGeometryTests
         Assert.False(RoamingGeometry.IsRoamingStepAllowed(
             bounds, WorkArea, new Drawing.Point(500, 700), new Drawing.Point(500, 600)));
     }
+
+    // ---- ChooseRoamingDistance ----
+
+    [Fact]
+    public void Distance_NearWalk_ScalesLogicalRange()
+    {
+        Assert.Equal(180, RoamingGeometry.ChooseRoamingDistance(false, 0, 120, 220, 1.5, 1920));
+        Assert.Equal(330, RoamingGeometry.ChooseRoamingDistance(false, 1, 120, 220, 1.5, 1920));
+    }
+
+    [Fact]
+    public void Distance_FarWalk_IsAShareOfWorkAreaWidth()
+    {
+        Assert.Equal(672, RoamingGeometry.ChooseRoamingDistance(true, 0, 120, 220, 1.5, 1920));
+        Assert.Equal(1344, RoamingGeometry.ChooseRoamingDistance(true, 1, 120, 220, 1.5, 1920));
+    }
+
+    [Fact]
+    public void Distance_FarWalk_IsAlwaysLongerThanNearWalk()
+    {
+        int farShortest = RoamingGeometry.ChooseRoamingDistance(true, 0, 120, 220, 2, 1920);
+        int nearLongest = RoamingGeometry.ChooseRoamingDistance(false, 1, 120, 220, 2, 1920);
+
+        Assert.True(farShortest > nearLongest);
+    }
+
+    [Fact]
+    public void Distance_RollOutsideZeroToOne_IsClamped()
+    {
+        Assert.Equal(
+            RoamingGeometry.ChooseRoamingDistance(false, 1, 120, 220, 1, 1920),
+            RoamingGeometry.ChooseRoamingDistance(false, 5, 120, 220, 1, 1920));
+    }
+
+    // ---- SelectRestTarget / IsAtRestSpot ----
+
+    [Fact]
+    public void RestTarget_LeftHalf_GoesToBottomLeftCorner() =>
+        Assert.Equal(new Drawing.Point(0, 1040 - 380), RoamingGeometry.SelectRestTarget(Pet(600), WorkArea));
+
+    [Fact]
+    public void RestTarget_RightHalf_GoesToBottomRightCorner() =>
+        Assert.Equal(new Drawing.Point(RightLimit, 1040 - 380), RoamingGeometry.SelectRestTarget(Pet(1200), WorkArea));
+
+    [Fact]
+    public void RestTarget_CenteredWindow_PicksARegularSideAndStaysInsideWorkArea()
+    {
+        // 960 - 150 = 810 剛好置中。
+        var target = RoamingGeometry.SelectRestTarget(Pet(810), WorkArea);
+
+        Assert.True(WorkArea.Contains(new Drawing.Rectangle(target, new Drawing.Size(300, 380))));
+    }
+
+    [Fact]
+    public void RestTarget_WorkAreaNotAtOrigin_UsesItsOwnEdges()
+    {
+        var work = new Drawing.Rectangle(1920, 0, 1920, 1040);
+        var bounds = new Drawing.Rectangle(2000, 300, 300, 380);
+
+        Assert.Equal(new Drawing.Point(1920, 660), RoamingGeometry.SelectRestTarget(bounds, work));
+    }
+
+    [Fact]
+    public void RestTarget_TargetCanBeWalkedTo()
+    {
+        var bounds = Pet(600);
+        var target = RoamingGeometry.SelectRestTarget(bounds, WorkArea);
+
+        Assert.True(RoamingGeometry.IsRoamingStepAllowed(bounds, WorkArea, target, target));
+    }
+
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(12, true)]
+    [InlineData(13, false)]
+    [InlineData(600, false)]
+    public void IsAtRestSpot_UsesHorizontalTolerance(int left, bool expected) =>
+        Assert.Equal(expected, RoamingGeometry.IsAtRestSpot(Pet(left, 100), new Drawing.Point(0, 660), 12));
 }

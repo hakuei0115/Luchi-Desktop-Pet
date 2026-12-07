@@ -62,6 +62,8 @@ public partial class MainWindow : IPetHost
 
     bool IPetHost.IsWindowAvailable => IsPetWindowAvailable();
 
+    bool IPetHost.TryStartRestWalk() => TryStartRestWalk();
+
     void IPetHost.ExitState(PetState state) => ExitState(state);
 
     void IPetHost.EnterState(PetState state, InteractionKind interaction) =>

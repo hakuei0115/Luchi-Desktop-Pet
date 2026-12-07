@@ -62,6 +62,11 @@ internal interface IPetHost
     void ExitState(PetState state);
 
     void EnterState(PetState state, InteractionKind interaction);
+
+    // 久未互動要開始休息（看書）前呼叫：若露希離休息地點（螢幕底部角落）還有一段距離，
+    // 就準備好走過去的路線並回傳 true，由狀態機切到 Walking；否則回傳 false，就地休息。
+    // 漫遊關閉或視窗不可用時也回傳 false。
+    bool TryStartRestWalk();
 }
 
 // 有限狀態機的規則：什麼事件在什麼狀態下會轉到哪個狀態。
@@ -237,6 +242,14 @@ internal sealed class PetStateMachine
         if (IsPressPending || _clock.SinceLastInteraction < threshold)
         {
             return SleepTickResult.Recount;
+        }
+
+        // 要開始休息之前，先走到休息地點。走到之後回到 Idle，睡意階梯會立刻再次到期，
+        // 那時 TryStartRestWalk 回傳 false，就會正式進入看書。
+        if (next == IdleStage.Reading && _host.TryStartRestWalk())
+        {
+            TransitionTo(PetState.Walking);
+            return SleepTickResult.Advanced;
         }
 
         TransitionTo(ToPetState(next));

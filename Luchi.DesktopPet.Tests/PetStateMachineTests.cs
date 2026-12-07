@@ -21,6 +21,17 @@ public class PetStateMachineTests
 
         public bool IsWindowAvailable { get; set; } = true;
 
+        // 久未互動前要不要先走去休息地點（TryStartRestWalk 的回傳值）。
+        public bool RestWalkNeeded { get; set; }
+
+        public int RestWalkRequests { get; private set; }
+
+        public bool TryStartRestWalk()
+        {
+            RestWalkRequests++;
+            return RestWalkNeeded;
+        }
+
         public TimeSpan SinceLastInteraction { get; set; }
 
         public DateTime Now { get; set; } = new(2026, 12, 4, 9, 30, 0);
@@ -377,6 +388,95 @@ public class PetStateMachineTests
 
         Assert.Equal(SleepTickResult.Advanced, h.Machine.SleepTimerElapsed());
         Assert.Equal((PetState)expected, State(h));
+    }
+
+    // ---- 先走到休息地點再看書 ----
+
+    [Fact]
+    public void SleepTimer_FirstStageNeedingARestWalk_StartsWalkingInsteadOfReading()
+    {
+        var h = new Harness { RestWalkNeeded = true };
+        h.Go(PetState.Idle);
+        h.SinceLastInteraction = TimeSpan.FromMinutes(1);
+
+        Assert.Equal(SleepTickResult.Advanced, h.Machine.SleepTimerElapsed());
+
+        Assert.Equal(PetState.Walking, State(h));
+        Assert.Equal(["exit Idle", "enter Walking"], h.Log);
+    }
+
+    [Fact]
+    public void RestWalk_ArrivingBackInIdle_ThenReadsOnceAtTheRestSpot()
+    {
+        var h = new Harness { RestWalkNeeded = true };
+        h.Go(PetState.Idle);
+        h.SinceLastInteraction = TimeSpan.FromMinutes(1);
+        h.Machine.SleepTimerElapsed();
+
+        // 走到了：視窗端回到 Idle，之後睡意階梯立刻再次到期。已在休息地點，不用再走。
+        h.RestWalkNeeded = false;
+        h.Machine.TransitionTo(PetState.Idle);
+        h.SinceLastInteraction = TimeSpan.FromMinutes(1.1);
+
+        Assert.Equal(SleepTickResult.Advanced, h.Machine.SleepTimerElapsed());
+        Assert.Equal(PetState.Reading, State(h));
+    }
+
+    [Fact]
+    public void RestWalk_InterruptedByPress_StopsWalkingAndStartsOver()
+    {
+        var h = new Harness { RestWalkNeeded = true };
+        h.Go(PetState.Idle);
+        h.SinceLastInteraction = TimeSpan.FromMinutes(1);
+        h.Machine.SleepTimerElapsed();
+
+        h.Machine.PressStarted(captured: true);
+
+        Assert.Equal(PetState.Idle, State(h));
+        Assert.Equal(TimeSpan.Zero, h.SinceLastInteraction);
+    }
+
+    [Theory]
+    [InlineData((int)PetState.Reading, 3)]
+    [InlineData((int)PetState.Sad, 5)]
+    public void SleepTimer_LaterStages_NeverStartARestWalk(int from, int minutes)
+    {
+        var h = new Harness { RestWalkNeeded = true };
+        h.Go((PetState)from);
+        h.SinceLastInteraction = TimeSpan.FromMinutes(minutes);
+
+        h.Machine.SleepTimerElapsed();
+
+        Assert.Equal(0, h.RestWalkRequests);
+        Assert.NotEqual(PetState.Walking, State(h));
+    }
+
+    [Fact]
+    public void SleepTimer_RecountAndIgnored_NeverAskForARestWalk()
+    {
+        var h = new Harness { RestWalkNeeded = true };
+        h.Go(PetState.Idle);
+        h.SinceLastInteraction = TimeSpan.FromSeconds(30);
+        h.Machine.SleepTimerElapsed();
+
+        h.Go(PetState.Sleeping);
+        h.SinceLastInteraction = TimeSpan.FromMinutes(10);
+        h.Machine.SleepTimerElapsed();
+
+        Assert.Equal(0, h.RestWalkRequests);
+    }
+
+    [Fact]
+    public void SleepTimer_NoRestWalkNeeded_ReadsInPlace()
+    {
+        var h = new Harness { RestWalkNeeded = false };
+        h.Go(PetState.Idle);
+        h.SinceLastInteraction = TimeSpan.FromMinutes(1);
+
+        h.Machine.SleepTimerElapsed();
+
+        Assert.Equal(1, h.RestWalkRequests);
+        Assert.Equal(PetState.Reading, State(h));
     }
 
     [Fact]

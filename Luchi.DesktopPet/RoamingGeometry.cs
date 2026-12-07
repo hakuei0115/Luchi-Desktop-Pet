@@ -24,6 +24,34 @@ internal static class RoamingGeometry
             next.Y >= Math.Min(bounds.Top, topLimit) && next.Y <= Math.Max(bounds.Top, bottomLimit);
     }
 
+    // 漫遊這一趟要走多遠（實體像素）。多數時候走短距離（邏輯像素乘上縮放），
+    // 偶爾（isFar）走很遠，距離是工作區寬度的 35%～70%，讓她慢慢逛遍整個螢幕。
+    // roll 是 0～1 的亂數。
+    internal static int ChooseRoamingDistance(
+        bool isFar, double roll, int minLogical, int maxLogical, double scale, int workAreaWidth)
+    {
+        roll = Math.Clamp(roll, 0, 1);
+        return isFar
+            ? (int)Math.Round((0.35 + 0.35 * roll) * workAreaWidth)
+            : (int)Math.Round((minLogical + (maxLogical - minLogical) * roll) * scale);
+    }
+
+    // 休息地點：離她比較近的那一側的底部角落，視窗貼著工作區底部與側邊。
+    internal static Drawing.Point SelectRestTarget(Drawing.Rectangle bounds, Drawing.Rectangle workArea)
+    {
+        int leftLimit = workArea.Left;
+        int rightLimit = Math.Max(leftLimit, workArea.Right - bounds.Width);
+        int centerX = bounds.Left + bounds.Width / 2;
+        int workCenterX = workArea.Left + workArea.Width / 2;
+        int x = centerX < workCenterX ? leftLimit : rightLimit;
+        int y = Math.Max(workArea.Top, workArea.Bottom - bounds.Height);
+        return new Drawing.Point(x, y);
+    }
+
+    // 已經在休息地點附近（水平方向）就不用特地走過去。
+    internal static bool IsAtRestSpot(Drawing.Rectangle bounds, Drawing.Point restTarget, int tolerance) =>
+        Math.Abs(bounds.Left - restTarget.X) <= tolerance;
+
     internal static int SelectRoamingTarget(
         Drawing.Rectangle bounds, Drawing.Rectangle workArea, int distance, int minimumDistance, bool preferLeft)
     {
