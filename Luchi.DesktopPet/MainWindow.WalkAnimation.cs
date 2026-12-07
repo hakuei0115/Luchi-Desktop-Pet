@@ -27,6 +27,8 @@ public partial class MainWindow
     private ImageSource[] _activeWalkFrames = [];
     private int _nextWalkFrame;
     private bool _isWalking;
+    // 上一次走路面向的方向，用來判斷換方向時要不要轉身。
+    private bool? _lastWalkFacingRight;
 
     private void InitializeWalkAnimation()
     {
@@ -66,6 +68,7 @@ public partial class MainWindow
     private void StartWalkAnimation(bool movingRight)
     {
         PauseIdleBlink();
+        _lastWalkFacingRight = movingRight;
         _activeWalkFrames = movingRight ? _walkFramesRight : _walkFramesLeft;
         _isWalking = true;
         _nextWalkFrame = 0;

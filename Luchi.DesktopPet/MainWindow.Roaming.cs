@@ -14,6 +14,8 @@ public partial class MainWindow
     private const double WalkPauseChance = 0.3;
     private const double MinWalkPauseSeconds = 1;
     private const double MaxWalkPauseSeconds = 2;
+    // 換方向時正面站著的時間（轉身）。
+    private static readonly TimeSpan TurnPause = TimeSpan.FromMilliseconds(220);
     private const double MinWalkPauseProgress = 0.3;
     private const double MaxWalkPauseProgress = 0.7;
     private static readonly TimeSpan RoamingFrameInterval = TimeSpan.FromMilliseconds(16);
@@ -83,7 +85,22 @@ public partial class MainWindow
 
         if (motion.Destination.X != motion.Start.Left)
         {
-            StartWalkAnimation(motion.Destination.X > motion.Start.Left);
+            bool movingRight = motion.Destination.X > motion.Start.Left;
+            if (_lastWalkFacingRight is bool last && last != movingRight)
+            {
+                // 換方向：先正面站一下（轉身），再往新方向走。路程計時暫停，沿用途中停頓的恢復流程。
+                PauseIdleBlink();
+                _isWalking = true;
+                PetImage.Source = _idleSprite;
+                _walkPaused = true;
+                _walkPauseStarted = Stopwatch.GetTimestamp();
+                _walkPauseDuration = TurnPause;
+                _roamingClock.Stop();
+            }
+            else
+            {
+                StartWalkAnimation(movingRight);
+            }
         }
     }
 
