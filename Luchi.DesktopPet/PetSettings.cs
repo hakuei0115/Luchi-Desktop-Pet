@@ -11,6 +11,14 @@ internal enum RoamingFrequency
     High
 }
 
+internal enum ChatterFrequency
+{
+    Off,
+    Low,
+    Medium,
+    High
+}
+
 internal enum WalkSpeed
 {
     Slow,
@@ -36,6 +44,20 @@ internal sealed class PetSettings
     public WalkSpeed WalkSpeed { get; set; } = WalkSpeed.Medium;
 
     public PetSize Size { get; set; } = PetSize.Normal;
+
+    public ChatterFrequency ChatterFrequency { get; set; } =
+        ChatterFrequency.Medium;
+
+    // 待機時自己說話的間隔（秒），在範圍內隨機；關閉時為 null。
+    [JsonIgnore]
+    public (double Min, double Max)? ChatterIntervalSeconds =>
+        ChatterFrequency switch
+        {
+            ChatterFrequency.Off => null,
+            ChatterFrequency.Low => (480, 900),
+            ChatterFrequency.High => (90, 180),
+            _ => (240, 480)
+        };
 
     // 待機多久後嘗試漫遊（秒），在範圍內隨機。
     [JsonIgnore]

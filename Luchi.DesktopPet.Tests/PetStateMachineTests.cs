@@ -390,6 +390,147 @@ public class PetStateMachineTests
         Assert.Equal((PetState)expected, State(h));
     }
 
+    // ---- 觸摸位置與自言自語 ----
+
+    [Fact]
+    public void Clicked_OnHead_BecomesHeadPat()
+    {
+        var h = new Harness();
+        h.Go(PetState.Idle);
+
+        h.Machine.Clicked(TouchZone.Head);
+
+        Assert.Equal(PetState.Interacting, State(h));
+        Assert.Equal(InteractionKind.HeadPat, h.Machine.Interaction);
+    }
+
+    [Fact]
+    public void Clicked_OnBody_StaysAPlainClick()
+    {
+        var h = new Harness();
+        h.Go(PetState.Idle);
+
+        h.Machine.Clicked(TouchZone.Body);
+
+        Assert.Equal(InteractionKind.Click, h.Machine.Interaction);
+    }
+
+    [Fact]
+    public void Clicked_WithoutZone_DefaultsToBody()
+    {
+        var h = new Harness();
+        h.Go(PetState.Idle);
+
+        h.Machine.Clicked();
+
+        Assert.Equal(InteractionKind.Click, h.Machine.Interaction);
+    }
+
+    [Fact]
+    public void Clicked_OnHeadWhileSleeping_WakesUpInsteadOfHeadPat()
+    {
+        var h = new Harness();
+        h.Go(PetState.Sleeping);
+
+        h.Machine.Clicked(TouchZone.Head);
+
+        Assert.Equal(InteractionKind.WakeUp, h.Machine.Interaction);
+    }
+
+    [Fact]
+    public void Clicked_OnHeadRepeatedly_StillTurnsAngry()
+    {
+        var h = new Harness();
+        h.Go(PetState.Idle);
+
+        for (int i = 0; i < 5; i++)
+        {
+            h.TickCountMilliseconds = i * 200;
+            h.Machine.Clicked(TouchZone.Head);
+        }
+
+        Assert.Equal(InteractionKind.Angry, h.Machine.Interaction);
+    }
+
+    [Fact]
+    public void HeadPat_EndsBackInIdleLikeAnyReaction()
+    {
+        var h = new Harness();
+        h.Go(PetState.Idle);
+        h.Machine.Clicked(TouchZone.Head);
+
+        Assert.True(h.Machine.InteractionTimerElapsed());
+        Assert.Equal(PetState.Idle, State(h));
+    }
+
+    [Fact]
+    public void ChatterTick_WhenIdle_Speaks()
+    {
+        var h = new Harness();
+        h.Go(PetState.Idle);
+
+        h.Machine.ChatterTick();
+
+        Assert.Equal(PetState.Interacting, State(h));
+        Assert.Equal(InteractionKind.Chat, h.Machine.Interaction);
+    }
+
+    [Fact]
+    public void ChatterTick_DoesNotCountAsUserInteraction()
+    {
+        var h = new Harness();
+        h.Go(PetState.Idle);
+        h.SinceLastInteraction = TimeSpan.FromSeconds(50);
+
+        h.Machine.ChatterTick();
+
+        Assert.Equal(TimeSpan.FromSeconds(50), h.SinceLastInteraction);
+    }
+
+    [Fact]
+    public void ChatterTick_DoesNotMarkTheHourlyWaveAsHandled()
+    {
+        var h = new Harness { Now = new DateTime(2026, 12, 4, 10, 1, 0) };
+        h.Go(PetState.Idle);
+        h.Machine.ChatterTick();
+        h.Machine.InteractionTimerElapsed();
+
+        h.Machine.HourlyWaveTick();
+
+        Assert.Equal(InteractionKind.Wave, h.Machine.Interaction);
+    }
+
+    [Theory]
+    [InlineData((int)PetState.Walking)]
+    [InlineData((int)PetState.Interacting)]
+    [InlineData((int)PetState.Dragging)]
+    [InlineData((int)PetState.Reading)]
+    [InlineData((int)PetState.Sad)]
+    [InlineData((int)PetState.Sleeping)]
+    [InlineData((int)PetState.Suspended)]
+    public void ChatterTick_OutsideIdle_Skips(int state)
+    {
+        var h = new Harness();
+        h.Go((PetState)state);
+
+        h.Machine.ChatterTick();
+
+        Assert.Equal((PetState)state, State(h));
+        Assert.Empty(h.Log);
+    }
+
+    [Fact]
+    public void ChatterTick_WhilePressPending_Skips()
+    {
+        var h = new Harness();
+        h.Go(PetState.Idle);
+        h.Machine.IsPressPending = true;
+
+        h.Machine.ChatterTick();
+
+        Assert.Equal(PetState.Idle, State(h));
+    }
+
     // ---- 先走到休息地點再看書 ----
 
     [Fact]

@@ -24,6 +24,14 @@ public partial class MainWindow
         ("快", WalkSpeed.Fast)
     ];
 
+    private static readonly (string Label, ChatterFrequency Value)[] ChatterChoices =
+    [
+        ("關", ChatterFrequency.Off),
+        ("少", ChatterFrequency.Low),
+        ("中", ChatterFrequency.Medium),
+        ("多", ChatterFrequency.High)
+    ];
+
     private static readonly (string Label, PetSize Value)[] SizeChoices =
     [
         ("小（75%）", PetSize.Small),
@@ -45,6 +53,13 @@ public partial class MainWindow
     {
         _settings.RoamingFrequency = frequency;
         _settings.Save();
+    }
+
+    private void SetChatterFrequency(ChatterFrequency frequency)
+    {
+        _settings.ChatterFrequency = frequency;
+        _settings.Save();
+        ScheduleChatter();
     }
 
     private void SetWalkSpeed(WalkSpeed speed)
@@ -82,6 +97,16 @@ public partial class MainWindow
             speedItem.Items.Add(item);
         }
 
+        var chatterItem = new MenuItem { Header = "說話頻率" };
+        var chatterItems = new List<(MenuItem Item, ChatterFrequency Value)>();
+
+        foreach (var (label, value) in ChatterChoices)
+        {
+            var item = new MenuItem { Header = label, IsCheckable = true };
+            chatterItems.Add((item, value));
+            chatterItem.Items.Add(item);
+        }
+
         var sizeItem = new MenuItem { Header = "角色大小" };
         var sizeItems = new List<(MenuItem Item, PetSize Value)>();
 
@@ -94,6 +119,11 @@ public partial class MainWindow
 
         void Sync()
         {
+            foreach (var (item, value) in chatterItems)
+            {
+                item.IsChecked = value == _settings.ChatterFrequency;
+            }
+
             double workHeight = WorkAreaHeightDip();
 
             foreach (var (item, value) in sizeItems)
@@ -150,6 +180,16 @@ public partial class MainWindow
         SettingsMenuItem.Items.Add(roamingItem);
         SettingsMenuItem.Items.Add(frequencyItem);
         SettingsMenuItem.Items.Add(speedItem);
+        foreach (var (item, value) in chatterItems)
+        {
+            item.Click += (_, _) =>
+            {
+                SetChatterFrequency(value);
+                Sync();
+            };
+        }
+
+        SettingsMenuItem.Items.Add(chatterItem);
         SettingsMenuItem.Items.Add(sizeItem);
         SettingsMenuItem.SubmenuOpened += (_, _) => Sync();
         Sync();
@@ -187,6 +227,17 @@ public partial class MainWindow
             speedItem.DropDownItems.Add(item);
         }
 
+        var chatterItem = new Forms.ToolStripMenuItem("說話頻率");
+        var chatterItems =
+            new List<(Forms.ToolStripMenuItem Item, ChatterFrequency Value)>();
+
+        foreach (var (label, value) in ChatterChoices)
+        {
+            var item = new Forms.ToolStripMenuItem(label);
+            chatterItems.Add((item, value));
+            chatterItem.DropDownItems.Add(item);
+        }
+
         var sizeItem = new Forms.ToolStripMenuItem("角色大小");
         var sizeItems =
             new List<(Forms.ToolStripMenuItem Item, PetSize Value)>();
@@ -200,6 +251,11 @@ public partial class MainWindow
 
         void Sync()
         {
+            foreach (var (item, value) in chatterItems)
+            {
+                item.Checked = value == _settings.ChatterFrequency;
+            }
+
             double workHeight = WorkAreaHeightDip();
 
             foreach (var (item, value) in sizeItems)
@@ -254,6 +310,16 @@ public partial class MainWindow
         settingsItem.DropDownItems.Add(roamingItem);
         settingsItem.DropDownItems.Add(frequencyItem);
         settingsItem.DropDownItems.Add(speedItem);
+        foreach (var (item, value) in chatterItems)
+        {
+            item.Click += (_, _) =>
+            {
+                SetChatterFrequency(value);
+                Sync();
+            };
+        }
+
+        settingsItem.DropDownItems.Add(chatterItem);
         settingsItem.DropDownItems.Add(sizeItem);
 
         _syncTraySettings = Sync;

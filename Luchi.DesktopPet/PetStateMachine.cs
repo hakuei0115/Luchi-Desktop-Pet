@@ -26,6 +26,10 @@ internal enum InteractionKind
     Wave,
     // 被點擊叫醒，顯示睡眼惺忪（Drowsy）。
     WakeUp,
+    // 點到頭（圖片上方）：享受地閉上眼睛。
+    HeadPat,
+    // 待機時自己說一句話。
+    Chat,
     // 短時間內連續點擊太多次。
     Angry
 }
@@ -181,9 +185,17 @@ internal sealed class PetStateMachine
     }
 
     // 放開滑鼠且構成點擊。
-    public void Clicked()
+    // zone 是點擊位置。叫醒與生氣不分位置；一般點擊在頭上時變成摸頭。
+    public void Clicked(TouchZone zone = TouchZone.Body)
     {
-        TransitionTo(PetState.Interacting, ChooseClickReaction());
+        InteractionKind reaction = ChooseClickReaction();
+
+        if (reaction == InteractionKind.Click && zone == TouchZone.Head)
+        {
+            reaction = InteractionKind.HeadPat;
+        }
+
+        TransitionTo(PetState.Interacting, reaction);
     }
 
     // 沒有構成點擊或拖曳：有進行中的反應就等它結束，睡著就繼續睡，
@@ -264,6 +276,15 @@ internal sealed class PetStateMachine
                 canWave: State == PetState.Idle && !IsPressPending))
         {
             TransitionTo(PetState.Interacting, InteractionKind.Wave);
+        }
+    }
+
+    // 定期呼叫：自言自語只在 Idle 且沒有按著滑鼠時發生，否則這次略過。
+    public void ChatterTick()
+    {
+        if (State == PetState.Idle && !IsPressPending)
+        {
+            TransitionTo(PetState.Interacting, InteractionKind.Chat);
         }
     }
 

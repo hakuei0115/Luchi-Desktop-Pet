@@ -25,7 +25,7 @@ dotnet publish Luchi.DesktopPet -c Release -r win-x64 --self-contained true -p:P
 - 輸出資料夾請放在專案外面，不要放進 repo。
 - 想要小一點的檔案，可以把 `--self-contained true` 改成 `false`，但目標電腦要安裝 .NET 10 桌面執行階段。
 - 第一次啟動會先解壓縮，稍微慢一點。沒有簽章，從網路下載的 exe 可能會被 SmartScreen 攔下，點「其他資訊 → 仍要執行」即可。
-- 設定檔在每台電腦各自的 `%AppData%Luchisettings.json`，不會跟著 exe 走。
+- 設定檔在每台電腦各自的 `%AppData%\Luchi\settings.json`，不會跟著 exe 走。
 
 ## 測試
 
@@ -33,14 +33,15 @@ dotnet publish Luchi.DesktopPet -c Release -r win-x64 --self-contained true -p:P
 dotnet test Luchi.DesktopPet.Tests
 ```
 
-xUnit 單元測試，涵蓋不需要開視窗的邏輯：`PetSettings` 的讀寫、預設值與損毀檔案處理，`PetSizing` 的倍率與放不放得下規則，`RoamingGeometry` 的邊界與路線選擇，`IdleLadder` 的久未互動階梯、`ClickReactionPolicy` 的連點生氣規則，`HourlyWavePolicy` 的整點揮手規則，以及 `PetStateMachine` 的狀態轉換（按下、點擊、拖曳、叫回、睡意階梯、整點揮手）。畫面、動畫與視窗行為沒有自動化測試，仍以 Windows Release 手動驗收為主。
+xUnit 單元測試，涵蓋不需要開視窗的邏輯：`PetSettings` 的讀寫、預設值與損毀檔案處理，`PetSizing` 的倍率與放不放得下規則，`RoamingGeometry` 的邊界與路線選擇，`PetDialogue` 的台詞挑選（同情境不連續重複）、`PetTouch` 的頭與身體判定，`IdleLadder` 的久未互動階梯、`ClickReactionPolicy` 的連點生氣規則，`HourlyWavePolicy` 的整點揮手規則，以及 `PetStateMachine` 的狀態轉換（按下、點擊、拖曳、叫回、睡意階梯、整點揮手）。畫面、動畫與視窗行為沒有自動化測試，仍以 Windows Release 手動驗收為主。
 
 ## 操作方式
 
 | 操作 | 反應 |
 | --- | --- |
-| 左鍵點擊 | 露希變開心，顯示「主人，怎麼了？」約 3 秒 |
-| 3 秒內連點 5 次 | 生氣，顯示「不要一直戳啦！」；生氣期間繼續點會維持生氣 |
+| 左鍵點擊身體 | 露希變開心，隨機說一句話（例如「主人，怎麼了？」）約 3 秒 |
+| 左鍵點擊頭 | 圖片上方約 47%（臉和上半部頭髮）。閉上眼睛享受，隨機說一句摸頭的話（例如「嘿嘿，好舒服～」）約 3 秒 |
+| 3 秒內連點 5 次 | 生氣，隨機說一句生氣的話（例如「不要一直戳啦！」）；生氣期間繼續點會維持生氣 |
 | 按住拖曳 | 驚訝；放開後回到待機 |
 | 右鍵 | 設定、隱藏露希、離開 |
 | 系統匣圖示 | 右鍵選單：顯示／隱藏、設定、離開；左鍵雙擊顯示露希 |
@@ -68,6 +69,7 @@ xUnit 單元測試，涵蓋不需要開視窗的邏輯：`PetSettings` 的讀寫
 | 啟用漫遊 | 開／關 | 下一次漫遊倒數 |
 | 漫遊頻率 | 少（16～40 秒）、中（8～20 秒，預設）、多（4～10 秒） | 下一次漫遊倒數 |
 | 走路速度 | 慢 60、中 90（預設）、快 130 px/s | 下一次走路 |
+| 說話頻率 | 關、少（8～15 分鐘）、中（4～8 分鐘，預設）、多（1.5～3 分鐘） | 立即重新安排 |
 | 角色大小 | 小 75%、中 100%（預設）、大 125%、特大 150%、超大 200% | 立即 |
 
 角色大小會連同對話氣泡一起放大，走路的距離與速度也依比例放大；縮放時腳底位置不變。視窗高度最多占目前螢幕工作區高度的 80%，放不下的檔位不會出現在選單裡（例如 1920×1200 加 150% 的筆電沒有「超大」）。把設定檔帶到較小的螢幕時，會自動退到放得下的最大一檔，不會改掉儲存的設定。
@@ -86,6 +88,7 @@ xUnit 單元測試，涵蓋不需要開視窗的邏輯：`PetSettings` 的讀寫
 | `MainWindow.WalkAnimation.cs` | 走路影格（向右、向左各 6 格循環，左右腳輪流抬起，向左是專用影格） |
 | `MainWindow.IdleBlink.cs` | 待機眨眼 |
 | `MainWindow.Settings.cs`、`PetSettings.cs` | 設定選單與 JSON 設定檔 |
+| `PetDialogue.cs`、`PetTouch.cs` | 台詞：每種情境一組，隨機挑、不連續重複；點擊位置的頭與身體判定（純函式） |
 | `MainWindow.Size.cs`、`PetSizing.cs` | 角色大小：視窗縮放與位置保持（視窗端），倍率與放不放得下的規則（純函式） |
 | `MainWindow.xaml(.cs)` | 視窗、系統匣、右鍵選單 |
 | `IdleLadder.cs`、`ClickReactionPolicy.cs`、`HourlyWavePolicy.cs` | 不依賴視窗的規則：久未互動的階梯與門檻（預設 1、3、5 分鐘）、連點生氣（3 秒內 5 次）、整點揮手 |

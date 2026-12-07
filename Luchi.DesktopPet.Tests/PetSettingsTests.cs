@@ -33,6 +33,7 @@ public sealed class PetSettingsTests : IDisposable
         Assert.Equal(RoamingFrequency.Medium, settings.RoamingFrequency);
         Assert.Equal(WalkSpeed.Medium, settings.WalkSpeed);
         Assert.Equal(PetSize.Normal, settings.Size);
+        Assert.Equal(ChatterFrequency.Medium, settings.ChatterFrequency);
         Assert.Equal((8d, 20d), settings.RoamingIdleSeconds);
         Assert.Equal(90, settings.WalkSpeedPixelsPerSecond);
     }
@@ -85,7 +86,8 @@ public sealed class PetSettingsTests : IDisposable
             RoamingEnabled = false,
             RoamingFrequency = RoamingFrequency.High,
             WalkSpeed = WalkSpeed.Fast,
-            Size = PetSize.XLarge
+            Size = PetSize.XLarge,
+            ChatterFrequency = ChatterFrequency.Low
         }.Save(SettingsPath);
 
         var loaded = PetSettings.Load(SettingsPath);
@@ -94,6 +96,7 @@ public sealed class PetSettingsTests : IDisposable
         Assert.Equal(RoamingFrequency.High, loaded.RoamingFrequency);
         Assert.Equal(WalkSpeed.Fast, loaded.WalkSpeed);
         Assert.Equal(PetSize.XLarge, loaded.Size);
+        Assert.Equal(ChatterFrequency.Low, loaded.ChatterFrequency);
     }
 
     [Fact]
@@ -105,6 +108,27 @@ public sealed class PetSettingsTests : IDisposable
 
         Assert.Equal(WalkSpeed.Fast, loaded.WalkSpeed);
         Assert.Equal(PetSize.Normal, loaded.Size);
+    }
+
+    [Fact]
+    public void Chatter_OffHasNoInterval_OthersGetFasterWithFrequency()
+    {
+        (double Min, double Max)? Range(ChatterFrequency f) =>
+            new PetSettings { ChatterFrequency = f }.ChatterIntervalSeconds;
+
+        Assert.Null(Range(ChatterFrequency.Off));
+
+        var low = Range(ChatterFrequency.Low)!.Value;
+        var medium = Range(ChatterFrequency.Medium)!.Value;
+        var high = Range(ChatterFrequency.High)!.Value;
+
+        foreach (var (min, max) in new[] { low, medium, high })
+        {
+            Assert.True(min > 0 && max > min);
+        }
+
+        Assert.True(low.Min > medium.Min && medium.Min > high.Min);
+        Assert.True(low.Max > medium.Max && medium.Max > high.Max);
     }
 
     [Fact]

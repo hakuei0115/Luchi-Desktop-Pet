@@ -13,6 +13,10 @@ public partial class MainWindow : IPetHost
     private static readonly TimeSpan ClickReactionDuration = TimeSpan.FromSeconds(3);
     private static readonly TimeSpan WaveDuration = TimeSpan.FromSeconds(2.5);
     private static readonly TimeSpan AngryDuration = TimeSpan.FromSeconds(3);
+    private static readonly TimeSpan ChatDuration = TimeSpan.FromSeconds(4);
+
+    private readonly PetDialogue _dialogue = new(Random.Shared.Next);
+    private readonly DispatcherTimer _chatterTimer = new();
 
     private readonly DispatcherTimer _interactionTimer = new();
     private readonly DispatcherTimer _sleepTimer = new();
@@ -51,10 +55,32 @@ public partial class MainWindow : IPetHost
         _hourlyWaveTimer.Tick += (_, _) => _machine.HourlyWaveTick();
         _hourlyWaveTimer.Start();
 
+        _chatterTimer.Tick += (_, _) =>
+        {
+            _machine.ChatterTick();
+            ScheduleChatter();
+        };
+        ScheduleChatter();
+
         Loaded += (_, _) => _machine.SyncWindowAvailability();
         IsVisibleChanged += (_, _) => _machine.SyncWindowAvailability();
         StateChanged += (_, _) => _machine.SyncWindowAvailability();
         ContentRendered += (_, _) => _machine.ContentRendered();
+    }
+
+    // 依設定的頻率安排下一次自言自語；關閉時停止。
+    private void ScheduleChatter()
+    {
+        _chatterTimer.Stop();
+
+        if (_settings.ChatterIntervalSeconds is not var (min, max))
+        {
+            return;
+        }
+
+        _chatterTimer.Interval = TimeSpan.FromSeconds(
+            min + Random.Shared.NextDouble() * (max - min));
+        _chatterTimer.Start();
     }
 
     private bool IsPetWindowAvailable() =>
@@ -134,7 +160,7 @@ public partial class MainWindow : IPetHost
             case PetState.Sad:
                 PetImage.Source = _sadSprite;
                 ResetPetScale();
-                ShowSpeechBubble("主人…不理我嗎？");
+                ShowSpeechBubble(_dialogue.Pick(DialogueKind.Sad));
                 StartSleepCountdown();
                 break;
 
@@ -171,8 +197,23 @@ public partial class MainWindow : IPetHost
             case InteractionKind.Click:
                 PetImage.Source = _happySprite;
                 PlayClickAnimation();
-                ShowSpeechBubble("主人，怎麼了？");
+                ShowSpeechBubble(_dialogue.Pick(DialogueKind.Click));
                 _interactionTimer.Interval = ClickReactionDuration;
+                break;
+
+            case InteractionKind.HeadPat:
+                // 閉上眼睛微笑，享受被摸頭。
+                PetImage.Source = _idleBlinkFrames[2].Image;
+                PlayClickAnimation();
+                ShowSpeechBubble(_dialogue.Pick(DialogueKind.HeadPat));
+                _interactionTimer.Interval = ClickReactionDuration;
+                break;
+
+            case InteractionKind.Chat:
+                PetImage.Source = _idleSprite;
+                ResetPetScale();
+                ShowSpeechBubble(_dialogue.Pick(DialogueKind.Chat));
+                _interactionTimer.Interval = ChatDuration;
                 break;
 
             case InteractionKind.Wave:
@@ -184,14 +225,14 @@ public partial class MainWindow : IPetHost
             case InteractionKind.WakeUp:
                 PetImage.Source = _drowsySprite;
                 PlayClickAnimation();
-                ShowSpeechBubble("唔…主人？");
+                ShowSpeechBubble(_dialogue.Pick(DialogueKind.WakeUp));
                 _interactionTimer.Interval = ClickReactionDuration;
                 break;
 
             case InteractionKind.Angry:
                 PetImage.Source = _angrySprite;
                 PlayClickAnimation();
-                ShowSpeechBubble("不要一直戳啦！");
+                ShowSpeechBubble(_dialogue.Pick(DialogueKind.Angry));
                 _interactionTimer.Interval = AngryDuration;
                 break;
         }
@@ -307,7 +348,9 @@ public partial class MainWindow : IPetHost
 
         if (stayedWithinThreshold && releasedInsideImage)
         {
-            _machine.Clicked();
+            _machine.Clicked(PetTouch.Classify(
+                e.GetPosition(PetImage).Y,
+                PetImage.RenderSize.Height));
         }
         else
         {
