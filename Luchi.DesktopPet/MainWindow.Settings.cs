@@ -67,7 +67,8 @@ public partial class MainWindow
     private void ShowContextLine(DialogueKind baseline, bool returning)
     {
         var line = PetContextPolicy.Line(baseline, _settings.ContextualBehaviorEnabled,
-            _settings.ChatterFrequency == ChatterFrequency.Off, returning, DateTime.Now.Hour);
+            _settings.ChatterFrequency == ChatterFrequency.Off, returning, DateTime.Now.Hour,
+            Random.Shared.NextDouble);
         _contextLineVisible = line != baseline;
         ShowSpeechBubble(_dialogue.Pick(line));
     }

@@ -17,17 +17,53 @@ public class PetContextPolicyTests
     [InlineData(22, "Chat")]
     [InlineData(23, "LateNight")]
     public void LocalHourSelectsPool(int hour, string expected) =>
-        Assert.Equal(expected, PetContextPolicy.Line(DialogueKind.Chat, true, false, false, hour).ToString());
+        Assert.Equal(expected, PetContextPolicy.Line(DialogueKind.Chat, true, false, false, hour, () => 0).ToString());
+
+    [Theory]
+    [InlineData(0.349999, true)]
+    [InlineData(0.35, false)]
+    [InlineData(0.350001, false)]
+    public void DefaultChanceSelectsTimeOfDayOrOriginalPool(double sample, bool useTimeOfDay)
+    {
+        foreach (var baseline in new[] { DialogueKind.Click, DialogueKind.Chat })
+        {
+            var line = PetContextPolicy.Line(baseline, true, false, false, 12, () => sample);
+            Assert.Equal(useTimeOfDay ? DialogueKind.Noon : baseline, line);
+        }
+    }
+
+    [Fact]
+    public void ChanceCanDisableOrGuaranteeTimeOfDay()
+    {
+        Assert.Equal(DialogueKind.Chat, PetContextPolicy.Line(DialogueKind.Chat,
+            true, false, false, 18, () => 0, chance: 0));
+        Assert.Equal(DialogueKind.Evening, PetContextPolicy.Line(DialogueKind.Click,
+            true, false, false, 18, () => 0.999999, chance: 1));
+    }
+
+    private static double UnexpectedSample() => throw new InvalidOperationException("Unexpected time-of-day draw.");
+
+    [Fact]
+    public void OnlyFirstVisitAfterAbsenceWelcomesEvenWithZeroChance()
+    {
+        var absence = new PetAbsencePolicy(0);
+        long now = PetAbsencePolicy.DelayMs;
+        Assert.Equal(DialogueKind.WelcomeBack, PetContextPolicy.Line(DialogueKind.Click,
+            true, false, absence.Interacted(now), 8, UnexpectedSample, chance: 0));
+        Assert.Equal(DialogueKind.Morning, PetContextPolicy.Line(DialogueKind.Click,
+            true, false, absence.Interacted(now + 1), 8, () => 0));
+    }
 
     [Fact]
     public void WelcomeRespectsMuteOptionAndSpecialReactions()
     {
         foreach (var kind in new[] { DialogueKind.Angry, DialogueKind.Full, DialogueKind.AteCake })
-            Assert.Equal(kind, PetContextPolicy.Line(kind, true, false, true, 8));
-        Assert.Equal(DialogueKind.WelcomeBack, PetContextPolicy.Line(DialogueKind.WakeUp, true, false, true, 8));
-        Assert.Equal(DialogueKind.Click, PetContextPolicy.Line(DialogueKind.Click, false, false, true, 8));
-        Assert.Equal(DialogueKind.Click, PetContextPolicy.Line(DialogueKind.Click, true, true, true, 8));
-        Assert.Equal(DialogueKind.Hungry, PetContextPolicy.Line(DialogueKind.Hungry, true, false, false, 8));
+            Assert.Equal(kind, PetContextPolicy.Line(kind, true, false, true, 8, UnexpectedSample));
+        Assert.Equal(DialogueKind.WelcomeBack, PetContextPolicy.Line(DialogueKind.WakeUp, true, false, true, 8, UnexpectedSample));
+        Assert.Equal(DialogueKind.Click, PetContextPolicy.Line(DialogueKind.Click, false, false, true, 8, UnexpectedSample));
+        Assert.Equal(DialogueKind.Click, PetContextPolicy.Line(DialogueKind.Click, true, true, true, 8, UnexpectedSample));
+        Assert.Equal(DialogueKind.Hungry, PetContextPolicy.Line(DialogueKind.Hungry, true, false, false, 8, UnexpectedSample));
+        Assert.Equal(DialogueKind.Chat, PetContextPolicy.Line(DialogueKind.Chat, true, false, false, 15, UnexpectedSample));
     }
 
     [Theory]
