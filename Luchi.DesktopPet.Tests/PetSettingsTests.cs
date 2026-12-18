@@ -64,6 +64,17 @@ public sealed class PetSettingsTests : IDisposable
         Assert.True(loaded.ProneRestEnabled);
     }
 
+    [Fact]
+    public void DraggedPoseDefaultsOnAndPersistsOff()
+    {
+        WriteRaw("{}");
+        var settings = PetSettings.Load(SettingsPath);
+        Assert.True(settings.DraggedPoseEnabled);
+        settings.DraggedPoseEnabled = false;
+        settings.Save(SettingsPath);
+        Assert.False(PetSettings.Load(SettingsPath).DraggedPoseEnabled);
+    }
+
     private void WriteRaw(string content)
     {
         Directory.CreateDirectory(_directory);

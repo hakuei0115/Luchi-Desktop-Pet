@@ -21,6 +21,7 @@
 
   <ItemGroup>
     <None Remove="Assets\luchi-prone-rest.png" />
+    <None Remove="Assets\luchi-dragged.png" />
     <None Remove="Assets\luchi-sit-rest.png" />
     <None Remove="Assets\luchi-sleep-lying.png" />
     <None Remove="Assets\luchi-angry.png" />
@@ -96,6 +97,9 @@
       <CopyToOutputDirectory>Never</CopyToOutputDirectory>
     </Resource>
     <Resource Include="Assets\luchi-prone-rest.png">
+      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+    </Resource>
+    <Resource Include="Assets\luchi-dragged.png">
       <CopyToOutputDirectory>Never</CopyToOutputDirectory>
     </Resource>
     <Resource Include="Assets\luchi-sit-rest.png">

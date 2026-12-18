@@ -30,6 +30,11 @@ internal sealed record PoseMetrics(string Asset, int Width, int Height, Point Co
         new(644, 687), new(728, 794), new(786, 937), new(748, 1022), new(641, 1086),
         new(505, 1126), new(368, 1122), new(249, 1060), new(189, 991)], Rect.Empty);
 
+    internal static readonly PoseMetrics Dragged = new("luchi-dragged", 1186, 1327,
+        new(631, 1310), [new(273, 283), new(344, 136), new(449, 52), new(557, 24), new(662, 32),
+        new(775, 94), new(850, 213), new(884, 323), new(831, 427), new(735, 487),
+        new(592, 516), new(466, 491), new(361, 432), new(297, 354)], Rect.Empty);
+
     internal Point ToCanvas(Point source) => CanvasContact + (source - Contact) * StandingScale;
     internal Point ToSource(Point canvas) => Contact + (canvas - CanvasContact) / StandingScale;
 

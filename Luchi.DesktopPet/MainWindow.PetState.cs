@@ -201,7 +201,7 @@ public partial class MainWindow : IPetHost
 
             case PetState.Dragging:
                 _greetAfterDrag = _machine.ReturningInteraction && CanShowContext;
-                PetImage.Source = _surprisedSprite;
+                ShowDraggedPose();
                 ResetPetScale();
                 break;
 
@@ -446,6 +446,17 @@ public partial class MainWindow : IPetHost
         _machine.PressEndedWithoutClick();
         ScheduleAbsence();
     }
+
+    private void SetDraggedPoseEnabled(bool enabled)
+    {
+        _settings.DraggedPoseEnabled = enabled;
+        _settings.Save();
+        if (_state == PetState.Dragging)
+            ShowDraggedPose();
+    }
+
+    private void ShowDraggedPose() =>
+        PetImage.Source = _settings.DraggedPoseEnabled ? _poses.Load(PoseMetrics.Dragged) : _surprisedSprite;
 
     private void DragPet()
     {

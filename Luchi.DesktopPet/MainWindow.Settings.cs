@@ -235,6 +235,7 @@ public partial class MainWindow
 
         AddToggle(SettingsMenuItem, "坐下休息", () => _settings.SitRestEnabled, enabled => SetRestEnabled(PoseMetrics.SitRest, enabled));
         AddToggle(SettingsMenuItem, "趴著休息", () => _settings.ProneRestEnabled, enabled => SetRestEnabled(PoseMetrics.ProneRest, enabled));
+        AddToggle(SettingsMenuItem, "被拎起姿勢", () => _settings.DraggedPoseEnabled, SetDraggedPoseEnabled);
         AddToggle(SettingsMenuItem, "靠近時看向游標", () => _settings.GazeTrackingEnabled, SetGazeEnabled);
         AddToggle(SettingsMenuItem, "摸頭、輕戳與找主人", () => _settings.NaturalTouchEnabled, SetNaturalTouchEnabled);
         AddToggle(SettingsMenuItem, "時段對話與心情動作", () => _settings.ContextualBehaviorEnabled, SetContextEnabled);
@@ -370,6 +371,7 @@ public partial class MainWindow
 
         AddToggle(settingsItem, "坐下休息", () => _settings.SitRestEnabled, enabled => SetRestEnabled(PoseMetrics.SitRest, enabled));
         AddToggle(settingsItem, "趴著休息", () => _settings.ProneRestEnabled, enabled => SetRestEnabled(PoseMetrics.ProneRest, enabled));
+        AddToggle(settingsItem, "被拎起姿勢", () => _settings.DraggedPoseEnabled, SetDraggedPoseEnabled);
         AddToggle(settingsItem, "靠近時看向游標", () => _settings.GazeTrackingEnabled, SetGazeEnabled);
         AddToggle(settingsItem, "摸頭、輕戳與找主人", () => _settings.NaturalTouchEnabled, SetNaturalTouchEnabled);
         AddToggle(settingsItem, "時段對話與心情動作", () => _settings.ContextualBehaviorEnabled, SetContextEnabled);

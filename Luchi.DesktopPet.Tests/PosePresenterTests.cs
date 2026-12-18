@@ -98,6 +98,18 @@ public class PosePresenterTests
     });
 
     [Fact]
+    public void DraggedPoseUsesVirtualGroundAndRealShoeLift() => OnSta(() =>
+    {
+        var metrics = PoseMetrics.Dragged;
+        var sprite = PetSpriteFactory.CreatePose(metrics);
+        Assert.Equal(new Point(140, 270), metrics.ToCanvas(new Point(631, 1310)));
+        var tip = metrics.ToCanvas(new Point(631, 1215));
+        Assert.Equal(95 * (250d / 1293), 270 - tip.Y, 9);
+        Assert.Equal(TouchZone.Body, sprite.Hit(tip));
+        Assert.Null(sprite.Hit(new Point(140, 270)));
+    });
+
+    [Fact]
     public void FadeKeepsOneDeadlineAndCancelsOnReplacement() => OnSta(() =>
     {
         var image = new Image();
