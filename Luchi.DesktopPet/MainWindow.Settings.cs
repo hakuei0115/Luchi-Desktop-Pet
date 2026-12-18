@@ -59,6 +59,40 @@ public partial class MainWindow
         parent.DropDownItems.Add(item);
     }
 
+    private bool _contextLineVisible;
+    private bool _greetAfterDrag;
+    private bool CanShowContext => _settings.ContextualBehaviorEnabled &&
+        _settings.ChatterFrequency != ChatterFrequency.Off;
+
+    private void ShowContextLine(DialogueKind baseline, bool returning)
+    {
+        var line = PetContextPolicy.Line(baseline, _settings.ContextualBehaviorEnabled,
+            _settings.ChatterFrequency == ChatterFrequency.Off, returning, DateTime.Now.Hour);
+        _contextLineVisible = line != baseline;
+        ShowSpeechBubble(_dialogue.Pick(line));
+    }
+
+    private void CancelContextLine()
+    {
+        _greetAfterDrag = false;
+        if (!_contextLineVisible)
+            return;
+        _contextLineVisible = false;
+        HideSpeechBubble();
+        if (_machine.Interaction == InteractionKind.ReturnGreeting && _state == PetState.Interacting)
+            _machine.InteractionTimerElapsed();
+    }
+
+    private void SetContextEnabled(bool enabled)
+    {
+        _settings.ContextualBehaviorEnabled = enabled;
+        _settings.Save();
+        if (!enabled)
+            CancelContextLine();
+        if (_state == PetState.Idle)
+            StartIdleActionCountdown();
+    }
+
     private void SetRoamingEnabled(bool enabled)
     {
         _settings.RoamingEnabled = enabled;
@@ -74,6 +108,8 @@ public partial class MainWindow
     private void SetChatterFrequency(ChatterFrequency frequency)
     {
         _settings.ChatterFrequency = frequency;
+        if (frequency == ChatterFrequency.Off)
+            CancelContextLine();
         if (frequency == ChatterFrequency.Off && (_dreaming ||
             (_state == PetState.Interacting && _machine.Interaction == InteractionKind.Seeking)))
             HideSpeechBubble();
@@ -198,6 +234,7 @@ public partial class MainWindow
 
         AddToggle(SettingsMenuItem, "靠近時看向游標", () => _settings.GazeTrackingEnabled, SetGazeEnabled);
         AddToggle(SettingsMenuItem, "摸頭、輕戳與找主人", () => _settings.NaturalTouchEnabled, SetNaturalTouchEnabled);
+        AddToggle(SettingsMenuItem, "時段對話與心情動作", () => _settings.ContextualBehaviorEnabled, SetContextEnabled);
         SettingsMenuItem.Items.Add(roamingItem);
         SettingsMenuItem.Items.Add(frequencyItem);
         SettingsMenuItem.Items.Add(speedItem);
@@ -330,6 +367,7 @@ public partial class MainWindow
 
         AddToggle(settingsItem, "靠近時看向游標", () => _settings.GazeTrackingEnabled, SetGazeEnabled);
         AddToggle(settingsItem, "摸頭、輕戳與找主人", () => _settings.NaturalTouchEnabled, SetNaturalTouchEnabled);
+        AddToggle(settingsItem, "時段對話與心情動作", () => _settings.ContextualBehaviorEnabled, SetContextEnabled);
         settingsItem.DropDownItems.Add(roamingItem);
         settingsItem.DropDownItems.Add(frequencyItem);
         settingsItem.DropDownItems.Add(speedItem);

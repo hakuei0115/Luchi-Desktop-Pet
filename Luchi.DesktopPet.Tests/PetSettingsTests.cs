@@ -40,6 +40,17 @@ public sealed class PetSettingsTests : IDisposable
         Assert.False(PetSettings.Load(SettingsPath).NaturalTouchEnabled);
     }
 
+    [Fact]
+    public void ContextualBehaviorEnabled_DefaultsOnAndPersistsOff()
+    {
+        WriteRaw("{}");
+        var settings = PetSettings.Load(SettingsPath);
+        Assert.True(settings.ContextualBehaviorEnabled);
+        settings.ContextualBehaviorEnabled = false;
+        settings.Save(SettingsPath);
+        Assert.False(PetSettings.Load(SettingsPath).ContextualBehaviorEnabled);
+    }
+
     private void WriteRaw(string content)
     {
         Directory.CreateDirectory(_directory);

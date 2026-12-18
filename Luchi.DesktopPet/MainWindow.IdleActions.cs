@@ -70,7 +70,8 @@ public partial class MainWindow
 
         var (min, max) = IdleActionIntervalSeconds;
         _idleActionTimer.Interval = TimeSpan.FromSeconds(
-            min + Random.Shared.NextDouble() * (max - min));
+            (min + Random.Shared.NextDouble() * (max - min)) *
+            PetContextPolicy.ActionInterval(_settings.ContextualBehaviorEnabled, _care));
         _idleActionTimer.Start();
     }
 

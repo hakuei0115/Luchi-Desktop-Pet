@@ -4,6 +4,11 @@ internal enum DialogueKind
 {
     Click,
     Seeking,
+    Morning,
+    Noon,
+    Evening,
+    LateNight,
+    WelcomeBack,
     HeadPat,
     WakeUp,
     Angry,
@@ -25,6 +30,11 @@ internal sealed class PetDialogue
 {
     private static readonly Dictionary<DialogueKind, string[]> Pools = new()
     {
+        [DialogueKind.Morning] = ["早安，今天讀哪一頁呢？", "主人早，茶剛泡好喔。"],
+        [DialogueKind.Noon] = ["主人，午飯吃了嗎？", "中午了，我們歇一會兒吧。"],
+        [DialogueKind.Evening] = ["天色暗了，我陪你坐一會兒。", "傍晚的雲像一小塊蛋糕。"],
+        [DialogueKind.LateNight] = ["夜深了，書籤放這裡吧。", "星星也在陪主人呢。"],
+        [DialogueKind.WelcomeBack] = ["回來啦，我替你留了位置。", "主人回來了，想聽個故事嗎？"],
         [DialogueKind.Seeking] = ["主人，你在這裡嗎？", "我想找主人說說話。"],
         [DialogueKind.Click] =
         [

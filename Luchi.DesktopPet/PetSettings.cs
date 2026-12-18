@@ -40,6 +40,8 @@ internal sealed class PetSettings
 
     public bool NaturalTouchEnabled { get; set; } = true;
 
+    public bool ContextualBehaviorEnabled { get; set; } = true;
+
     public bool RoamingEnabled { get; set; } = true;
 
     public RoamingFrequency RoamingFrequency { get; set; } =

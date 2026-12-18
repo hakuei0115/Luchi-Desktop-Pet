@@ -107,6 +107,7 @@ public partial class MainWindow : IPetHost
 
     private void ExitState(PetState state)
     {
+        _contextLineVisible = false;
         StopAbsencePresentation();
         switch (state)
         {
@@ -164,6 +165,11 @@ public partial class MainWindow : IPetHost
                 StartRoamingCountdown();
                 StartSleepCountdown();
                 StartIdleActionCountdown();
+                if (_greetAfterDrag)
+                {
+                    _greetAfterDrag = false;
+                    TransitionTo(PetState.Interacting, InteractionKind.ReturnGreeting);
+                }
                 break;
 
             case PetState.Reading:
@@ -193,6 +199,7 @@ public partial class MainWindow : IPetHost
                 break;
 
             case PetState.Dragging:
+                _greetAfterDrag = _machine.ReturningInteraction && CanShowContext;
                 PetImage.Source = _surprisedSprite;
                 ResetPetScale();
                 break;
@@ -202,6 +209,7 @@ public partial class MainWindow : IPetHost
                 break;
 
             case PetState.Suspended:
+                _greetAfterDrag = false;
                 EndPress();
                 PetImage.Source = _idleSprite;
                 ResetPetScale();
@@ -217,7 +225,7 @@ public partial class MainWindow : IPetHost
             case InteractionKind.Click:
                 PetImage.Source = _machine.NaturalTouch ? _surprisedSprite : _happySprite;
                 PlayClickAnimation();
-                ShowSpeechBubble(_dialogue.Pick(_care.ClickLine()));
+                ShowContextLine(_care.ClickLine(), _machine.ReturningInteraction);
                 ApplyTouchMood(interaction);
                 _interactionTimer.Interval = ClickReactionDuration;
                 break;
@@ -226,8 +234,15 @@ public partial class MainWindow : IPetHost
                 // 閉上眼睛微笑，享受被摸頭。
                 PetImage.Source = _machine.NaturalTouch ? _happySprite : _idleBlinkFrames[2].Image;
                 PlayClickAnimation();
-                ShowSpeechBubble(_dialogue.Pick(DialogueKind.HeadPat));
+                ShowContextLine(DialogueKind.HeadPat, _machine.ReturningInteraction);
                 ApplyTouchMood(interaction);
+                _interactionTimer.Interval = ClickReactionDuration;
+                break;
+
+            case InteractionKind.ReturnGreeting:
+                PetImage.Source = _idleSprite;
+                _contextLineVisible = true;
+                ShowSpeechBubble(_dialogue.Pick(DialogueKind.WelcomeBack));
                 _interactionTimer.Interval = ClickReactionDuration;
                 break;
 
@@ -255,7 +270,7 @@ public partial class MainWindow : IPetHost
             case InteractionKind.Chat:
                 PetImage.Source = _idleSprite;
                 ResetPetScale();
-                ShowSpeechBubble(_dialogue.Pick(_care.ChatLine(Random.Shared.NextDouble())));
+                ShowContextLine(_care.ChatLine(Random.Shared.NextDouble()), false);
                 _interactionTimer.Interval = ChatDuration;
                 break;
 
@@ -268,7 +283,7 @@ public partial class MainWindow : IPetHost
             case InteractionKind.WakeUp:
                 PetImage.Source = _drowsySprite;
                 PlayClickAnimation();
-                ShowSpeechBubble(_dialogue.Pick(DialogueKind.WakeUp));
+                ShowContextLine(DialogueKind.WakeUp, _machine.ReturningInteraction);
                 _interactionTimer.Interval = ClickReactionDuration;
                 break;
 
@@ -341,6 +356,7 @@ public partial class MainWindow : IPetHost
         e.Handled = true;
 
         StopAbsencePresentation();
+        _greetAfterDrag = false;
         _pressStartPosition = e.GetPosition(this);
         _machine.PressStarted(PetImage.CaptureMouse());
         if (_isPressPending && _state == PetState.Idle)

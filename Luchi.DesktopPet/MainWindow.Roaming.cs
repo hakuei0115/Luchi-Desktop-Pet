@@ -191,7 +191,7 @@ public partial class MainWindow
             }
 
             double travelDistance = double.Hypot(targetX - bounds.Left, targetY - bounds.Top);
-            double duration = travelDistance / (_settings.WalkSpeedPixelsPerSecond * _care.WalkSpeedFactor * scale * SizeFactor);
+            double duration = travelDistance / (_settings.WalkSpeedPixelsPerSecond * PetContextPolicy.WalkSpeed(_settings.ContextualBehaviorEnabled, _care) * scale * SizeFactor);
             _roamingMotion = new RoamingMotion(bounds, destination, duration, screen.DeviceName);
             _walkIsRest = false;
             TransitionTo(PetState.Walking);
@@ -297,7 +297,7 @@ public partial class MainWindow
             }
 
             double travelDistance = double.Hypot(target.X - bounds.Left, target.Y - bounds.Top);
-            double duration = travelDistance / (_settings.WalkSpeedPixelsPerSecond * _care.WalkSpeedFactor * scale * SizeFactor);
+            double duration = travelDistance / (_settings.WalkSpeedPixelsPerSecond * PetContextPolicy.WalkSpeed(_settings.ContextualBehaviorEnabled, _care) * scale * SizeFactor);
             _roamingMotion = new RoamingMotion(bounds, target, duration, screen.DeviceName);
             _walkIsRest = true;
             return true;

@@ -66,6 +66,7 @@ public partial class MainWindow
         _feedResult = result;
         _fedFood = food;
         SaveCare();
+        _greetAfterDrag = false;
         _machine.Fed();
     }
 

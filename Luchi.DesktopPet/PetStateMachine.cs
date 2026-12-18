@@ -26,6 +26,7 @@ internal enum InteractionKind
 {
     Click,
     Seeking,
+    ReturnGreeting,
     Wave,
     // 被點擊叫醒，顯示睡眼惺忪（Drowsy）。
     WakeUp,
