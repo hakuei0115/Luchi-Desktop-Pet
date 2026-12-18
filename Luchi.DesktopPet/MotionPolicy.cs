@@ -13,6 +13,11 @@ internal static class MotionSettings
     internal static readonly TimeSpan BubbleRise = TimeSpan.FromMilliseconds(95);
     internal static readonly TimeSpan BubbleSettle = TimeSpan.FromMilliseconds(150);
     internal static readonly TimeSpan BubbleFade = TimeSpan.FromMilliseconds(90);
+    internal const double SwingLimit = 3;
+    internal const double SwingSpeed = 900; // DIP/s
+    internal const double SwingFrequency = 16; // rad/s
+    internal const double SwingDamping = 0.67;
+    internal const int SwingReleaseMs = 180;
 }
 
 internal static class MotionPolicy

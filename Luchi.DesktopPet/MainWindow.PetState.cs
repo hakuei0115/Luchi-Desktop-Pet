@@ -109,6 +109,8 @@ public partial class MainWindow : IPetHost
     private void ExitState(PetState state)
     {
         StopBreathing();
+        if (state != PetState.Dragging)
+            StopSwing();
         // 下一個狀態接續當下畫面。此處若先 Cancel 或寫回 Idle，連切會閃一下。
         _contextLineVisible = false;
         StopAbsencePresentation();
@@ -451,7 +453,10 @@ public partial class MainWindow : IPetHost
         _settings.DraggedPoseEnabled = enabled;
         _settings.Save();
         if (_state == PetState.Dragging)
+        {
             ShowDraggedPose();
+            SyncSwing();
+        }
     }
 
     private void ShowDraggedPose() =>

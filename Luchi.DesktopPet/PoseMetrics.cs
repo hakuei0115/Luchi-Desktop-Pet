@@ -49,6 +49,8 @@ internal sealed record PoseMetrics(string Asset, int Width, int Height, Point Co
         new(775, 94), new(850, 213), new(884, 323), new(831, 427), new(735, 487),
         new(592, 516), new(466, 491), new(361, 432), new(297, 354)], Rect.Empty);
 
+    internal static readonly Point DragPivot = Dragged.ToCanvas(Dragged.Head.MinBy(point => point.Y));
+
     internal static readonly PoseMetrics SleepySit = new("luchi-sleepy-sit", 1186, 1327,
         new(585, 1310), [new(302, 591), new(365, 446), new(453, 366), new(543, 331), new(650, 324),
         new(756, 367), new(842, 482), new(899, 620), new(874, 719), new(769, 781),

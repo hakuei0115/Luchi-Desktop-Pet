@@ -18,6 +18,7 @@ public partial class MainWindow
         IsVisibleChanged += (_, _) => SyncMotionAvailability();
         StateChanged += (_, _) => SyncMotionAvailability();
         _foreground.Changed += CheckFullscreen;
+        _swingTimer.Tick += SwingTick;
     }
 
     private void SetAnimationEffectsEnabled(bool enabled)
@@ -61,6 +62,7 @@ public partial class MainWindow
 
     private void RefreshMotion()
     {
+        SyncSwing();
         _poses.FadesEnabled = EffectsActive;
         if (!EffectsActive)
         {
@@ -75,7 +77,7 @@ public partial class MainWindow
         var pose = _poses.TargetPose?.Metrics;
         var period = MotionPolicy.Breathing(_state, _machine.Interaction,
             pose == PoseMetrics.SitRest || pose == PoseMetrics.ProneRest);
-        if (!EffectsActive || period == null)
+        if (!EffectsActive || period == null || _returningSwing)
         {
             StopBreathing();
             return;
