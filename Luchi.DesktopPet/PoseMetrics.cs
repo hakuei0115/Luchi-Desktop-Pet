@@ -15,6 +15,14 @@ internal sealed record PoseMetrics(string Asset, int Width, int Height, Point Co
     internal static readonly Point CanvasContact = new(140, 270);
 
     // Polygons trace the skull, bangs and cheeks, excluding trailing hair and hands.
+    // The concave right edge follows the eyepiece where it crosses her face.
+    internal static readonly PoseMetrics Stargaze = new("luchi-stargaze", 1186, 1327,
+        new(521, 1310), [new(248, 346), new(256, 230), new(310, 133), new(409, 59),
+        new(512, 32), new(617, 53), new(704, 111), new(764, 203), new(793, 310),
+        new(780, 345), new(720, 346), new(686, 355), new(669, 373), new(668, 409),
+        new(722, 427), new(706, 458), new(651, 500), new(593, 513), new(519, 503),
+        new(439, 465), new(371, 424), new(300, 397)], Rect.Empty);
+
     internal static readonly PoseMetrics HugChick = new("luchi-hug-chick", 1186, 1327,
         new(603, 1310), [new(312, 374), new(327, 241), new(401, 107), new(504, 34),
         new(587, 10), new(694, 32), new(779, 111), new(840, 238), new(819, 371),

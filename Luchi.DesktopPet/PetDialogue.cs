@@ -22,7 +22,8 @@ internal enum DialogueKind
     AteRiceBall,
     AteCake,
     DrankTea,
-    HugChick
+    HugChick,
+    Stargaze
 }
 
 // 露希的台詞。每種情境有一組，隨機挑一句，同一情境不會連續說同一句。
@@ -31,6 +32,7 @@ internal sealed class PetDialogue
 {
     private static readonly Dictionary<DialogueKind, string[]> Pools = new()
     {
+        [DialogueKind.Stargaze] = ["今晚的星星很亮喔。", "主人，要不要一起看？"],
         [DialogueKind.HugChick] = ["噗噗今天也很軟呢。", "主人，抱著噗噗最安心了。"],
         [DialogueKind.Morning] = ["早安，今天讀哪一頁呢？", "主人早，茶剛泡好喔。"],
         [DialogueKind.Noon] = ["主人，午飯吃了嗎？", "中午了，我們歇一會兒吧。"],

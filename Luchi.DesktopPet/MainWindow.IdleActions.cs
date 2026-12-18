@@ -37,6 +37,7 @@ public partial class MainWindow
             {
                 IdleActionCatalog.ThinkingSprite => PetSpriteFactory.Create("Assets/luchi-thinking.png",
                     1186, 1327, 22, new Point(598, 1289)),
+                "stargaze" => _poses.Load(PoseMetrics.Stargaze),
                 "hug-chick" => _poses.Load(PoseMetrics.HugChick),
                 "sit-rest" => _poses.Load(PoseMetrics.SitRest),
                 "prone-rest" => _poses.Load(PoseMetrics.ProneRest),
@@ -86,7 +87,8 @@ public partial class MainWindow
     private void PlayIdleAction()
     {
         int index = IdleActionCatalog.Pick(_lastIdleAction, Random.Shared.Next, IsOnGround(),
-            _machine.TimeUntilReading, _settings.SitRestEnabled, _settings.ProneRestEnabled, _settings.HugChickEnabled);
+            _machine.TimeUntilReading, _settings.SitRestEnabled, _settings.ProneRestEnabled,
+            _settings.HugChickEnabled, _settings.StargazeEnabled, _machine.LocalTime);
 
         _lastIdleAction = index;
         _actionFrames = IdleActionCatalog.Actions[index]
@@ -107,8 +109,14 @@ public partial class MainWindow
     }
 
     private DialogueKind? CurrentActionDialogue =>
-        _state == PetState.Interacting && _machine.Interaction == InteractionKind.IdleAction &&
-        _poses.CurrentPose?.Metrics == PoseMetrics.HugChick ? DialogueKind.HugChick : null;
+        _state == PetState.Interacting && _machine.Interaction == InteractionKind.IdleAction
+            ? _poses.CurrentPose?.Metrics.Asset switch
+            {
+                "luchi-hug-chick" => DialogueKind.HugChick,
+                "luchi-stargaze" => DialogueKind.Stargaze,
+                _ => null
+            }
+            : null;
 
     private void SetRestEnabled(PoseMetrics pose, bool enabled)
     {
@@ -118,6 +126,8 @@ public partial class MainWindow
             _settings.ProneRestEnabled = enabled;
         else if (pose == PoseMetrics.HugChick)
             _settings.HugChickEnabled = enabled;
+        else if (pose == PoseMetrics.Stargaze)
+            _settings.StargazeEnabled = enabled;
         else
             throw new ArgumentOutOfRangeException(nameof(pose));
         _settings.Save();

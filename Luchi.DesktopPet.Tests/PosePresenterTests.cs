@@ -57,6 +57,10 @@ public class PosePresenterTests
     });
 
     [Theory]
+    [InlineData("stargaze", 575, 330, 720, 388, 960, 1000)]
+    [InlineData("stargaze", 575, 330, 1080, 300, 960, 1000)]
+    [InlineData("stargaze", 575, 330, 796, 1200, 960, 1000)]
+    [InlineData("stargaze", 575, 330, 1000, 210, 960, 1000)]
     [InlineData("hug-chick", 575, 330, 410, 405, 960, 1000)]
     [InlineData("sit-rest", 580, 560, 600, 1100, 300, 750)]
     [InlineData("prone-rest", 480, 970, 1015, 765, 100, 200)]
@@ -68,6 +72,7 @@ public class PosePresenterTests
     {
         var metrics = pose switch
         {
+            "stargaze" => PoseMetrics.Stargaze,
             "hug-chick" => PoseMetrics.HugChick,
             "sit-rest" => PoseMetrics.SitRest,
             "prone-rest" => PoseMetrics.ProneRest,

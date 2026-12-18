@@ -19,6 +19,20 @@ public sealed class PetSettingsTests : IDisposable
     }
 
     [Fact]
+    public void StargazeAndHugChickPersistIndependently()
+    {
+        WriteRaw("{\"HugChickEnabled\":false}");
+        var settings = PetSettings.Load(SettingsPath);
+        Assert.True(settings.StargazeEnabled);
+        settings.StargazeEnabled = false;
+        settings.HugChickEnabled = true;
+        settings.Save(SettingsPath);
+        var loaded = PetSettings.Load(SettingsPath);
+        Assert.False(loaded.StargazeEnabled);
+        Assert.True(loaded.HugChickEnabled);
+    }
+
+    [Fact]
     public void HugChickDefaultsOnInOldFilesAndPersistsOff()
     {
         WriteRaw("{}");

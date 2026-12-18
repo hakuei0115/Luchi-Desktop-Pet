@@ -9,6 +9,8 @@ internal readonly record struct IdleActionFrame(string Sprite, int MinHoldMs, in
 internal static class IdleActionCatalog
 {
     internal const int HugChickMinMs = 4000, HugChickMaxMs = 6000;
+    internal const int StargazeMinMs = 5000, StargazeMaxMs = 7000;
+    internal static readonly TimeOnly StargazeStart = new(18, 0), StargazeEnd = new(5, 0);
     internal const string ThinkingSprite = "thinking";
 
     internal static IReadOnlyList<IReadOnlyList<IdleActionFrame>> Actions { get; } =
@@ -19,11 +21,12 @@ internal static class IdleActionCatalog
         [new(ThinkingSprite, 2000, 3000)],
         [new("sit-rest", 4000)],
         [new("prone-rest", 6000)],
-        [new("hug-chick", HugChickMinMs, HugChickMaxMs)]
+        [new("hug-chick", HugChickMinMs, HugChickMaxMs)],
+        [new("stargaze", StargazeMinMs, StargazeMaxMs)]
     ];
 
     internal static int Pick(int? last, Func<int, int> next, bool grounded, TimeSpan untilReading,
-        bool sitEnabled, bool proneEnabled, bool hugChickEnabled)
+        bool sitEnabled, bool proneEnabled, bool hugChickEnabled, bool stargazeEnabled, TimeOnly localTime)
     {
         var eligible = Enumerable.Range(0, Actions.Count).Where(index =>
         {
@@ -33,6 +36,7 @@ internal static class IdleActionCatalog
                 "sit-rest" => sitEnabled,
                 "prone-rest" => proneEnabled,
                 "hug-chick" => hugChickEnabled,
+                "stargaze" => stargazeEnabled && localTime.IsBetween(StargazeStart, StargazeEnd),
                 _ => null
             };
             return enabled == null || (enabled.Value && grounded &&
