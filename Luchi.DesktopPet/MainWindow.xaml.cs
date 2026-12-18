@@ -52,12 +52,7 @@ namespace Luchi.DesktopPet
                 11,
                 new Point(552, 1302));
 
-            _sleepySprite = PetSpriteFactory.Create(
-                "Assets/luchi-sleepy-1.png",
-                1186,
-                1327,
-                26,
-                new Point(615, 1307));
+            _sleepySprite = _poses.Load(PoseMetrics.SleepStanding);
 
             _surprisedSprite = PetSpriteFactory.Create(
                 "Assets/luchi-surprised.png",

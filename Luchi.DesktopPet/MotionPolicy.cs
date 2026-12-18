@@ -18,6 +18,11 @@ internal static class MotionSettings
     internal const double SwingFrequency = 16; // rad/s
     internal const double SwingDamping = 0.67;
     internal const int SwingReleaseMs = 180;
+    internal const int MaxParticles = 6;
+    internal const int MaxSleepMarks = 3;
+    internal const int ParticleFramesPerSecond = 24;
+    internal const double SleepRise = 8;
+    internal const int SleepDriftMs = 3000;
 }
 
 internal static class MotionPolicy

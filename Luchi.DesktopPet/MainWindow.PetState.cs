@@ -109,6 +109,7 @@ public partial class MainWindow : IPetHost
     private void ExitState(PetState state)
     {
         StopBreathing();
+        _poses.StopParticles();
         if (state != PetState.Dragging)
             StopSwing();
         // 下一個狀態接續當下畫面。此處若先 Cancel 或寫回 Idle，連切會閃一下。
@@ -305,6 +306,9 @@ public partial class MainWindow : IPetHost
         }
 
         // 連續點擊時重算到期時間。
+        if (EffectsActive)
+            _poses.PlayParticles(ParticlePlan.For(interaction, _fedFood, _feedResult,
+                _poses.TargetPose?.Metrics == PoseMetrics.Stargaze));
         _interactionTimer.Stop();
         _interactionTimer.Start();
     }

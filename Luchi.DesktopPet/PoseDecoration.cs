@@ -7,21 +7,68 @@ using System.Windows.Media;
 namespace Luchi.DesktopPet;
 
 // A visible opaque mark on the pet HWND would take mouse input even if WPF ignored it.
-// Only the mark gets its own owned, layered, input-transparent HWND. The pet keeps capture.
+// Marks and particles share one owned, input-transparent HWND. The pet keeps capture.
 internal sealed class PoseDecoration(Window owner, Image pet) : IDisposable
 {
     private HwndSource? _layer;
-    private Image? _image;
+    private ParticleLayer? _drawing;
     private Int32Rect _lastBounds;
-    internal ImageSource? Source => _image?.Source;
+    private bool _animate = true;
+
+    internal bool Animate
+    {
+        set
+        {
+            if (_animate == value)
+                return;
+            _animate = value;
+            if (_drawing != null)
+            {
+                _drawing.SetMark(_drawing.Mark, value);
+                if (!value)
+                    Play(ParticleKind.None);
+            }
+        }
+    }
 
     internal void Show(ImageSource? source)
     {
-        if (source == null || !pet.IsVisible)
+        if (ReferenceEquals(source, _drawing?.Mark))
+            return;
+        if (!pet.IsVisible)
         {
             Dispose();
             return;
         }
+        EnsureLayer();
+        _drawing?.SetMark(source, _animate);
+        CloseIfEmpty();
+    }
+
+    internal void Play(ParticleKind kind)
+    {
+        if (!pet.IsVisible)
+        {
+            Dispose();
+            return;
+        }
+        if (!_animate)
+            kind = ParticleKind.None;
+        if (kind == ParticleKind.None && _drawing == null)
+            return;
+        EnsureLayer();
+        _drawing?.Play(kind);
+        CloseIfEmpty();
+    }
+
+    private void CloseIfEmpty()
+    {
+        if (_drawing is { Mark: null, Count: 0 })
+            Dispose();
+    }
+
+    private void EnsureLayer()
+    {
         if (_layer == null)
         {
             const int popup = unchecked((int)0x80000000);
@@ -32,15 +79,14 @@ internal sealed class PoseDecoration(Window owner, Image pet) : IDisposable
                 WindowStyle = popup, ExtendedWindowStyle = transparent | toolWindow | noActivate,
                 UsesPerPixelOpacity = true, Width = 1, Height = 1
             });
-            _image = new Image { Stretch = Stretch.Fill, IsHitTestVisible = false };
-            _layer.RootVisual = _image;
+            _drawing = new ParticleLayer(CloseIfEmpty);
+            _layer.RootVisual = new Viewbox { Stretch = Stretch.Fill, Child = _drawing, IsHitTestVisible = false };
             _layer.SizeToContent = SizeToContent.Manual;
             owner.LocationChanged += Position;
             pet.LayoutUpdated += Position;
             pet.RenderTransform.Changed += Position;
             owner.DpiChanged += DpiChanged;
         }
-        _image!.Source = source;
         Position(null, EventArgs.Empty);
     }
 
@@ -74,9 +120,11 @@ internal sealed class PoseDecoration(Window owner, Image pet) : IDisposable
         pet.LayoutUpdated -= Position;
         pet.RenderTransform.Changed -= Position;
         owner.DpiChanged -= DpiChanged;
+        _drawing?.Play(ParticleKind.None);
+        _drawing?.SetMark(null, false);
         _layer.Dispose();
         _layer = null;
-        _image = null;
+        _drawing = null;
         _lastBounds = default;
     }
 

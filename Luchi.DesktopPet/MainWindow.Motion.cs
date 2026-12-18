@@ -63,7 +63,11 @@ public partial class MainWindow
     private void RefreshMotion()
     {
         SyncSwing();
+        bool resuming = !_poses.FadesEnabled && EffectsActive;
         _poses.FadesEnabled = EffectsActive;
+        // 只恢復仍在播放的循環。已經結束的摸頭或餵食不補播。
+        if (resuming && CurrentActionDialogue == DialogueKind.Stargaze)
+            _poses.PlayParticles(ParticleKind.Stars);
         if (!EffectsActive)
         {
             ResetPetScale();

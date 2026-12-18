@@ -23,8 +23,8 @@ internal sealed class PosePresenter : IDisposable
     private readonly DispatcherTimer _timer = new(DispatcherPriority.Render)
         { Interval = TimeSpan.FromMilliseconds(16) };
     private PoseStep[] _steps = [];
-    private ImageSource? _initial, _initialHitSource, _initialDecoration, _dominant;
-    private DrawingGroup? _before, _after, _markBefore, _markAfter;
+    private ImageSource? _initial, _initialHitSource, _dominant;
+    private DrawingGroup? _before, _after;
     private int _index = -1;
     private ImageSource? _lastSource;
     private bool _fadesEnabled = true;
@@ -39,6 +39,7 @@ internal sealed class PosePresenter : IDisposable
         set
         {
             _fadesEnabled = value;
+            _decoration.Animate = value;
             if (!value && _ordinary)
             {
                 Finish(_steps[^1].Target);
@@ -72,6 +73,8 @@ internal sealed class PosePresenter : IDisposable
     }
 
     internal PoseSprite? CurrentPose => Pose(_dominant ?? _image.Source);
+    internal void PlayParticles(ParticleKind kind) => _decoration.Play(kind);
+    internal void StopParticles() => _decoration.Play(ParticleKind.None);
     // 入場台詞與選單須立即看到新動作。只有滑鼠命中依目前較清楚的圖判斷。
     internal PoseSprite? TargetPose => Pose(_steps.Length == 0 ? _image.Source : _steps[^1].Target);
     private PoseSprite? Pose(ImageSource? source) =>
@@ -110,14 +113,11 @@ internal sealed class PosePresenter : IDisposable
         // changing once Stop drops their references, so the new first frame is continuous.
         var displayed = _image.Source ?? throw new InvalidOperationException("A transition needs an initial sprite.");
         var hitSource = _dominant ?? displayed;
-        var mark = _decoration.Source;
         int depth = _blendDepth;
         // 連續中斷才把舊的混合圖合成一張，避免 DrawingGroup 鏈隨連點無限增長。
         if (depth >= 3)
         {
             displayed = Snapshot(displayed);
-            if (mark != null)
-                mark = Snapshot(mark);
             depth = 0;
         }
         Stop();
@@ -127,7 +127,6 @@ internal sealed class PosePresenter : IDisposable
             Math.Abs(HeadTop(hitSource) - HeadTop(steps[0].Target)) >= MotionSettings.HeadShiftDip;
         _initial = displayed;
         _initialHitSource = hitSource;
-        _initialDecoration = mark;
         _steps = steps.ToArray();
         _discrete = !_fadesEnabled;
         _timer.Interval = TimeSpan.FromMilliseconds(16);
@@ -163,17 +162,13 @@ internal sealed class PosePresenter : IDisposable
                 {
                     _index = i;
                     Write(Blend(from, step.Target, out _before, out _after));
-                    var first = i == 0 ? _initialDecoration : Pose(from)?.Decoration;
-                    var second = Pose(step.Target)?.Decoration;
-                    _decoration.Show(first == null && second == null ? null :
-                        Blend(first, second, out _markBefore, out _markAfter));
                 }
                 double outgoing = OpacityAt(progress);
                 double incoming = OpacityAt(1 - progress);
                 _before!.Opacity = outgoing;
                 _after!.Opacity = incoming;
-                if (_markBefore != null) _markBefore.Opacity = outgoing;
-                if (_markAfter != null) _markAfter.Opacity = incoming;
+                // 兩個睡相交疊時只顯示主圖的 Z，絕不疊出兩組。
+                _decoration.Show(Pose(_dominant)?.Decoration);
                 return;
             }
             elapsed -= step.Duration + step.Hold;
@@ -247,8 +242,8 @@ internal sealed class PosePresenter : IDisposable
         _steps = [];
         _ordinary = false;
         _blendDepth = 0;
-        _initial = _initialHitSource = _initialDecoration = _dominant = null;
-        _before = _after = _markBefore = _markAfter = null;
+        _initial = _initialHitSource = _dominant = null;
+        _before = _after = null;
         _index = -1;
     }
 

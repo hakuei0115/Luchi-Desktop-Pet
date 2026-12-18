@@ -51,13 +51,20 @@ internal sealed record PoseMetrics(string Asset, int Width, int Height, Point Co
 
     internal static readonly Point DragPivot = Dragged.ToCanvas(Dragged.Head.MinBy(point => point.Y));
 
+    // 站睡沿用原來的 26 → 1307 高度。只取右上三個 Z，下面的兩個小泡留在本體。
+    internal static readonly PoseMetrics SleepStanding = new("luchi-sleepy-1", 1186, 1327,
+        new(615, 1307), [new(300, 340), new(384, 115), new(575, 26), new(760, 90),
+        new(876, 325), new(794, 464), new(660, 528), new(455, 503)], new(924, 165, 151, 157))
+        { Scale = TargetStandingHeight / (1307 - 26) };
+
     internal static readonly PoseMetrics SleepySit = new("luchi-sleepy-sit", 1186, 1327,
         new(585, 1310), [new(302, 591), new(365, 446), new(453, 366), new(543, 331), new(650, 324),
         new(756, 367), new(842, 482), new(899, 620), new(874, 719), new(769, 781),
         new(642, 820), new(500, 803), new(391, 750), new(323, 680)], new(835, 423, 42, 40));
 
-    internal Point ToCanvas(Point source) => CanvasContact + (source - Contact) * StandingScale;
-    internal Point ToSource(Point canvas) => Contact + (canvas - CanvasContact) / StandingScale;
+    internal double Scale { get; private init; } = StandingScale;
+    internal Point ToCanvas(Point source) => CanvasContact + (source - Contact) * Scale;
+    internal Point ToSource(Point canvas) => Contact + (canvas - CanvasContact) / Scale;
 
     internal bool IsHead(Point point)
     {
@@ -89,8 +96,7 @@ internal sealed class PoseSprite
             for (int x = 0; x < width; x++)
                 _solid[y * width + x] = row[4 * x + 3] != 0;
         }
-        Rect bounds = new(metrics.ToCanvas(new Point()), new Size(width * PoseMetrics.StandingScale,
-            height * PoseMetrics.StandingScale));
+        Rect bounds = new(metrics.ToCanvas(new Point()), new Size(width * metrics.Scale, height * metrics.Scale));
         var canvas = new RectangleGeometry(new Rect(0, 0, 280, 280));
         Geometry bodyClip = canvas;
         if (!metrics.Decoration.IsEmpty)
