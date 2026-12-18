@@ -69,7 +69,7 @@ public partial class MainWindow
 
     private void RefreshBreathing()
     {
-        var pose = _poses.CurrentPose?.Metrics;
+        var pose = _poses.TargetPose?.Metrics;
         var period = MotionPolicy.Breathing(_state, _machine.Interaction,
             pose == PoseMetrics.SitRest || pose == PoseMetrics.ProneRest);
         if (!EffectsActive || period == null)

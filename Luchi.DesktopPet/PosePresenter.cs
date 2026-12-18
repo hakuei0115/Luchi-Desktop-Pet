@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 
 namespace Luchi.DesktopPet;
@@ -28,6 +29,9 @@ internal sealed class PosePresenter : IDisposable
     private ImageSource? _lastSource;
     private bool _fadesEnabled = true;
     private bool _discrete;
+    private bool _ordinary;
+    private bool _heightChange;
+    private int _blendDepth;
 
     internal bool FadesEnabled
     {
@@ -35,6 +39,11 @@ internal sealed class PosePresenter : IDisposable
         set
         {
             _fadesEnabled = value;
+            if (!value && _ordinary)
+            {
+                Finish(_steps[^1].Target);
+                return;
+            }
             if (!value && !_discrete && _steps.Length > 0)
             {
                 _discrete = true;
@@ -63,8 +72,14 @@ internal sealed class PosePresenter : IDisposable
     }
 
     internal PoseSprite? CurrentPose => Pose(_dominant ?? _image.Source);
+    // 入場台詞與選單須立即看到新動作。只有滑鼠命中依目前較清楚的圖判斷。
+    internal PoseSprite? TargetPose => Pose(_steps.Length == 0 ? _image.Source : _steps[^1].Target);
     private PoseSprite? Pose(ImageSource? source) =>
         source == null ? null : _poses.GetValueOrDefault(source);
+
+    private double HeadTop(ImageSource source) => Pose(source)?.Metrics is { } pose
+        ? pose.ToCanvas(pose.Head.MinBy(point => point.Y)).Y
+        : PoseMetrics.CanvasContact.Y - PoseMetrics.TargetStandingHeight;
 
     private void SourceChanged(object? sender, EventArgs args)
     {
@@ -75,7 +90,17 @@ internal sealed class PosePresenter : IDisposable
         _decoration.Show(Pose(_image.Source)?.Decoration);
     }
 
-    internal void Transition(params PoseStep[] steps)
+    internal void Show(ImageSource target, bool immediate = false)
+    {
+        if (immediate || !_fadesEnabled || _image.Source == null)
+            Finish(target);
+        else if (!ReferenceEquals(target, _steps.Length == 0 ? _image.Source : _steps[^1].Target))
+            Begin([new PoseStep(target, MotionSettings.PoseFade, TimeSpan.Zero)], ordinary: true);
+    }
+
+    internal void Transition(params PoseStep[] steps) => Begin(steps, ordinary: false);
+
+    private void Begin(PoseStep[] steps, bool ordinary)
     {
         ArgumentNullException.ThrowIfNull(steps);
         if (steps.Length == 0 || steps.Any(s => s.Target == null ||
@@ -86,7 +111,20 @@ internal sealed class PosePresenter : IDisposable
         var displayed = _image.Source ?? throw new InvalidOperationException("A transition needs an initial sprite.");
         var hitSource = _dominant ?? displayed;
         var mark = _decoration.Source;
+        int depth = _blendDepth;
+        // 連續中斷才把舊的混合圖合成一張，避免 DrawingGroup 鏈隨連點無限增長。
+        if (depth >= 3)
+        {
+            displayed = Snapshot(displayed);
+            if (mark != null)
+                mark = Snapshot(mark);
+            depth = 0;
+        }
         Stop();
+        _blendDepth = depth + 1;
+        _ordinary = ordinary;
+        _heightChange = ordinary && depth == 0 &&
+            Math.Abs(HeadTop(hitSource) - HeadTop(steps[0].Target)) >= MotionSettings.HeadShiftDip;
         _initial = displayed;
         _initialHitSource = hitSource;
         _initialDecoration = mark;
@@ -130,11 +168,8 @@ internal sealed class PosePresenter : IDisposable
                     _decoration.Show(first == null && second == null ? null :
                         Blend(first, second, out _markBefore, out _markAfter));
                 }
-                // Heads can be far apart even with the same ground contact. Limit overlap
-                // to the middle fifth so two faces never appear at half strength together.
-                const double fadeSpan = 0.6;
-                double outgoing = Math.Max(0, 1 - progress / fadeSpan);
-                double incoming = Math.Max(0, (progress - (1 - fadeSpan)) / fadeSpan);
+                double outgoing = OpacityAt(progress);
+                double incoming = OpacityAt(1 - progress);
                 _before!.Opacity = outgoing;
                 _after!.Opacity = incoming;
                 if (_markBefore != null) _markBefore.Opacity = outgoing;
@@ -145,6 +180,27 @@ internal sealed class PosePresenter : IDisposable
             from = step.Target;
         }
         Finish(from);
+    }
+
+    private double OpacityAt(double elapsed)
+    {
+        // 保留起身原有的線性短重疊；一般切態只在頭部高度落差大時縮短重疊。
+        // 連切時舊畫面可能已在淡出，維持亮度以免反覆變暗。
+        if (!_ordinary)
+            return Math.Max(0, 1 - elapsed / 0.6);
+        double t = _heightChange ? elapsed / MotionSettings.LowPoseFadeSpan : elapsed;
+        return Math.Max(0, 1 - t * t);
+    }
+
+    private static ImageSource Snapshot(ImageSource source)
+    {
+        var visual = new DrawingVisual();
+        using (var context = visual.RenderOpen())
+            context.DrawImage(source, new Rect(0, 0, 280, 280));
+        var bitmap = new RenderTargetBitmap(560, 560, 192, 192, PixelFormats.Pbgra32);
+        bitmap.Render(visual);
+        bitmap.Freeze();
+        return bitmap;
     }
 
     private static ImageSource Blend(ImageSource? first, ImageSource? second,
@@ -189,6 +245,8 @@ internal sealed class PosePresenter : IDisposable
         _timer.Stop();
         _clock.Reset();
         _steps = [];
+        _ordinary = false;
+        _blendDepth = 0;
         _initial = _initialHitSource = _initialDecoration = _dominant = null;
         _before = _after = _markBefore = _markAfter = null;
         _index = -1;

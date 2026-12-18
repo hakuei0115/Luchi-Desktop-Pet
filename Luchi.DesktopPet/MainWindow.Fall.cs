@@ -94,7 +94,7 @@ public partial class MainWindow
 
     private void EnterFalling()
     {
-        PetImage.Source = _surprisedSprite;
+        _poses.Show(_surprisedSprite, immediate: true);
         ResetPetScale();
         _fallTimer.Start();
     }
@@ -106,7 +106,7 @@ public partial class MainWindow
     {
         HideSpeechBubble();
         ResetPetScale();
-        PetImage.Source = _surprisedSprite;
+        _poses.Show(_surprisedSprite, immediate: true);
         // 落地狀態有自己的期限，關閉擠壓效果不會提早回到待機。
         _interactionTimer.Interval = LandingDuration;
         if (!EffectsActive)

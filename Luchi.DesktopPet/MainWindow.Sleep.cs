@@ -12,12 +12,12 @@ public partial class MainWindow
         if (_state != PetState.Sleeping)
             return;
         var (phase, remaining) = _machine.SleepPresentation(_settings.StagedSleepEnabled);
-        PetImage.Source = phase switch
+        _poses.Show(phase switch
         {
             SleepPhase.Sitting => _poses.Load(PoseMetrics.SleepySit),
             SleepPhase.Lying => _poses.Load(PoseMetrics.SleepLying),
             _ => _sleepySprite
-        };
+        });
         if (remaining.HasValue)
         {
             _sleepPhaseTimer.Interval = remaining.Value;
@@ -32,12 +32,12 @@ public partial class MainWindow
         if (_state == PetState.Sleeping)
             UpdateSleepPhase();
         else if (!enabled && _state == PetState.Interacting && _machine.Interaction == InteractionKind.WakeUp)
-            PetImage.Source = _drowsySprite;
+            _poses.Show(_drowsySprite, immediate: true);
     }
 
     private void PlayWakePose()
     {
-        var pose = _poses.CurrentPose?.Metrics;
+        var pose = _poses.TargetPose?.Metrics;
         var finish = new PoseStep(_drowsySprite, SleepPhases.WakeFade, TimeSpan.Zero);
         if (pose == PoseMetrics.SleepLying)
         {
@@ -48,7 +48,7 @@ public partial class MainWindow
             _poses.Transition(finish);
         else
         {
-            PetImage.Source = _drowsySprite;
+            _poses.Show(_drowsySprite);
             PlayClickAnimation();
         }
     }

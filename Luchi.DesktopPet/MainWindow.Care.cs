@@ -85,7 +85,7 @@ public partial class MainWindow
         ResetPetScale();
 
         var (sprite, line) = PetCare.FeedingFeedback(_fedFood, _feedResult);
-        PetImage.Source = _feedingSprites[sprite];
+        _poses.Show(_feedingSprites[sprite]);
         ShowSpeechBubble(_dialogue.Pick(line));
         _interactionTimer.Interval = FeedDuration;
     }

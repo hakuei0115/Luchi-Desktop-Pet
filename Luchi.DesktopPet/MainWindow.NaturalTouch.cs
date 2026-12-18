@@ -72,7 +72,7 @@ public partial class MainWindow
 
     private void ShowSeeking()
     {
-        PetImage.Source = _sadSprite;
+        _poses.Show(_sadSprite);
         if (_settings.ChatterFrequency != ChatterFrequency.Off)
             ShowSpeechBubble(_dialogue.Pick(DialogueKind.Seeking));
     }

@@ -109,14 +109,14 @@ public partial class MainWindow : IPetHost
     private void ExitState(PetState state)
     {
         StopBreathing();
-        _poses.Cancel();
+        // 下一個狀態接續當下畫面。此處若先 Cancel 或寫回 Idle，連切會閃一下。
         _contextLineVisible = false;
         StopAbsencePresentation();
         switch (state)
         {
             case PetState.Idle:
-                StopGaze();
-                PauseIdleBlink();
+                StopGaze(restoreImage: false);
+                PauseIdleBlink(restoreImage: false);
                 _roamingTimer.Stop();
                 _sleepTimer.Stop();
                 _idleActionTimer.Stop();
@@ -135,7 +135,7 @@ public partial class MainWindow : IPetHost
                 _roamingTimer.Stop();
                 _roamingMotion = null;
                 _roamingClock.Reset();
-                StopWalkAnimation();
+                StopWalkAnimation(restoreImage: false);
                 break;
 
             case PetState.Interacting:
@@ -164,7 +164,7 @@ public partial class MainWindow : IPetHost
         switch (state)
         {
             case PetState.Idle:
-                PetImage.Source = _idleSprite;
+                _poses.Show(_idleSprite, immediate: _isPressPending);
                 ResetPetScale();
                 StartIdleBlink();
                 StartGaze();
@@ -179,13 +179,13 @@ public partial class MainWindow : IPetHost
                 break;
 
             case PetState.Reading:
-                PetImage.Source = _readingSprite;
+                _poses.Show(_readingSprite);
                 ResetPetScale();
                 StartSleepCountdown();
                 break;
 
             case PetState.Sad:
-                PetImage.Source = _sadSprite;
+                _poses.Show(_sadSprite);
                 ResetPetScale();
                 ShowSpeechBubble(_dialogue.Pick(DialogueKind.Sad));
                 StartSleepCountdown();
@@ -217,7 +217,7 @@ public partial class MainWindow : IPetHost
             case PetState.Suspended:
                 _greetAfterDrag = false;
                 EndPress();
-                PetImage.Source = _idleSprite;
+                _poses.Show(_idleSprite, immediate: true);
                 ResetPetScale();
                 break;
         }
@@ -230,7 +230,7 @@ public partial class MainWindow : IPetHost
         switch (interaction)
         {
             case InteractionKind.Click:
-                PetImage.Source = _machine.NaturalTouch ? _surprisedSprite : _happySprite;
+                _poses.Show(_machine.NaturalTouch ? _surprisedSprite : _happySprite);
                 PlayClickAnimation();
                 ShowContextLine(_care.ClickLine(), _machine.ReturningInteraction);
                 ApplyTouchMood(interaction);
@@ -239,7 +239,7 @@ public partial class MainWindow : IPetHost
 
             case InteractionKind.HeadPat:
                 // 閉上眼睛微笑，享受被摸頭。
-                PetImage.Source = _machine.NaturalTouch ? _happySprite : _idleBlinkFrames[2].Image;
+                _poses.Show(_machine.NaturalTouch ? _happySprite : _idleBlinkFrames[2].Image);
                 PlayClickAnimation();
                 ShowContextLine(DialogueKind.HeadPat, _machine.ReturningInteraction);
                 ApplyTouchMood(interaction);
@@ -247,7 +247,7 @@ public partial class MainWindow : IPetHost
                 break;
 
             case InteractionKind.ReturnGreeting:
-                PetImage.Source = _idleSprite;
+                _poses.Show(_idleSprite);
                 _contextLineVisible = true;
                 ShowSpeechBubble(_dialogue.Pick(DialogueKind.WelcomeBack));
                 _interactionTimer.Interval = ClickReactionDuration;
@@ -275,14 +275,14 @@ public partial class MainWindow : IPetHost
                 break;
 
             case InteractionKind.Chat:
-                PetImage.Source = _idleSprite;
+                _poses.Show(_idleSprite);
                 ResetPetScale();
                 ShowContextLine(_care.ChatLine(Random.Shared.NextDouble()), false);
                 _interactionTimer.Interval = ChatDuration;
                 break;
 
             case InteractionKind.Wave:
-                PetImage.Source = _waveSprite;
+                _poses.Show(_waveSprite);
                 ResetPetScale();
                 _interactionTimer.Interval = WaveDuration;
                 break;
@@ -294,7 +294,7 @@ public partial class MainWindow : IPetHost
                 break;
 
             case InteractionKind.Angry:
-                PetImage.Source = _angrySprite;
+                _poses.Show(_angrySprite);
                 PlayClickAnimation();
                 ShowSpeechBubble(_dialogue.Pick(DialogueKind.Angry));
                 ApplyTouchMood(interaction);
@@ -462,7 +462,8 @@ public partial class MainWindow : IPetHost
     }
 
     private void ShowDraggedPose() =>
-        PetImage.Source = _settings.DraggedPoseEnabled ? _poses.Load(PoseMetrics.Dragged) : _surprisedSprite;
+        _poses.Show(_settings.DraggedPoseEnabled ? _poses.Load(PoseMetrics.Dragged) : _surprisedSprite,
+            immediate: true);
 
     private void DragPet()
     {

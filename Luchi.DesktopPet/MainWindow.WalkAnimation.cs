@@ -76,14 +76,15 @@ public partial class MainWindow
         _walkTimer.Start();
     }
 
-    private void StopWalkAnimation()
+    private void StopWalkAnimation(bool restoreImage = true)
     {
         _walkTimer.Stop();
 
         if (_isWalking)
         {
             _isWalking = false;
-            PetImage.Source = _idleSprite;
+            if (restoreImage)
+                PetImage.Source = _idleSprite;
         }
     }
 

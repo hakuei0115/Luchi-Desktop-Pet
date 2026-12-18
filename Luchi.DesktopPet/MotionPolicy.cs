@@ -6,6 +6,9 @@ internal static class MotionSettings
     internal const int BreathFramesPerSecond = 12;
     internal static readonly TimeSpan BreathPeriod = TimeSpan.FromSeconds(4);
     internal static readonly TimeSpan SleepPeriod = TimeSpan.FromSeconds(6);
+    internal static readonly TimeSpan PoseFade = TimeSpan.FromMilliseconds(100);
+    internal const double HeadShiftDip = 30;
+    internal const double LowPoseFadeSpan = 0.62;
 }
 
 internal static class MotionPolicy

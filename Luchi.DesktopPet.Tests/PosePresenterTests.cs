@@ -167,6 +167,103 @@ public class PosePresenterTests
     });
 
     [Fact]
+    public void NewActionOwnsItsDialogueBeforeItsHitRegionTakesOver() => OnSta(() =>
+    {
+        var owner = new Window();
+        var image = new Image();
+        using var presenter = new PosePresenter(owner, image);
+        var sit = image.Source = presenter.Load(PoseMetrics.SitRest);
+        var hug = presenter.Load(PoseMetrics.HugChick);
+        presenter.Show(hug);
+        Assert.Same(PoseMetrics.HugChick, presenter.TargetPose?.Metrics);
+        Assert.Same(PoseMetrics.SitRest, presenter.CurrentPose?.Metrics);
+        presenter.Advance(TimeSpan.FromMilliseconds(50));
+        Assert.Same(PoseMetrics.HugChick, presenter.CurrentPose?.Metrics);
+        var halfway = image.Source;
+        presenter.Show(hug);
+        Assert.Same(halfway, image.Source);
+        presenter.Show(sit);
+        var layers = (DrawingGroup)((DrawingImage)image.Source).Drawing;
+        var previous = (DrawingGroup)layers.Children[0];
+        Assert.Same(halfway, ((ImageDrawing)previous.Children[0]).ImageSource);
+        presenter.Advance(MotionSettings.PoseFade);
+        Assert.Same(sit, image.Source);
+        owner.Close();
+    });
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(25)]
+    [InlineData(50)]
+    [InlineData(75)]
+    [InlineData(99)]
+    public void OrdinaryFadeKeepsSharedPixelsBrightAndCanStopImmediately(int milliseconds) => OnSta(() =>
+    {
+        var owner = new Window();
+        var image = new Image { Source = new DrawingImage() };
+        using var presenter = new PosePresenter(owner, image);
+        var next = new DrawingImage();
+        presenter.Show(next);
+        presenter.Advance(TimeSpan.FromMilliseconds(milliseconds));
+        var layers = (DrawingGroup)((DrawingImage)image.Source).Drawing;
+        double first = ((DrawingGroup)layers.Children[0]).Opacity;
+        double second = ((DrawingGroup)layers.Children[1]).Opacity;
+        Assert.InRange(second + first * (1 - second), 0.93, 1);
+        presenter.FadesEnabled = false;
+        Assert.Same(next, image.Source);
+        var final = new DrawingImage();
+        presenter.Show(final);
+        presenter.Advance(TimeSpan.FromSeconds(1));
+        Assert.Same(final, image.Source);
+        owner.Close();
+    });
+
+    [Fact]
+    public void LargeHeadShiftLimitsTheDoubleImageToTheMiddleOfTheFade() => OnSta(() =>
+    {
+        var owner = new Window();
+        var image = new Image { Source = new DrawingImage() };
+        using var presenter = new PosePresenter(owner, image);
+        presenter.Show(presenter.Load(PoseMetrics.ProneRest));
+        var layers = (DrawingGroup)((DrawingImage)image.Source).Drawing;
+        presenter.Advance(TimeSpan.FromMilliseconds(25));
+        Assert.Equal(0, ((DrawingGroup)layers.Children[1]).Opacity);
+        presenter.Advance(TimeSpan.FromMilliseconds(50));
+        foreach (DrawingGroup layer in layers.Children)
+            Assert.InRange(layer.Opacity, 0.3, 0.4);
+        presenter.Advance(TimeSpan.FromMilliseconds(75));
+        Assert.Equal(0, ((DrawingGroup)layers.Children[0]).Opacity);
+        owner.Close();
+    });
+
+    [Fact]
+    public void RapidReplacementsKeepDepthBoundedAndCannotOverwriteDirectFrames() => OnSta(() =>
+    {
+        var owner = new Window();
+        var image = new Image { Source = new DrawingImage() };
+        using var presenter = new PosePresenter(owner, image);
+        for (int i = 0; i < 20; i++)
+        {
+            presenter.Show(new DrawingImage());
+            presenter.Advance(TimeSpan.FromMilliseconds(25));
+            int depth = 0;
+            var source = image.Source;
+            while (source is DrawingImage { Drawing: DrawingGroup layers })
+            {
+                var first = (DrawingGroup)layers.Children[0];
+                source = ((ImageDrawing)first.Children[0]).ImageSource;
+                depth++;
+            }
+            Assert.InRange(depth, 1, 3);
+        }
+        var dragged = new DrawingImage();
+        presenter.Show(dragged, immediate: true);
+        presenter.Advance(TimeSpan.FromSeconds(1));
+        Assert.Same(dragged, image.Source);
+        owner.Close();
+    });
+
+    [Fact]
     public void FadeKeepsOneDeadlineAndCancelsOnReplacement() => OnSta(() =>
     {
         var image = new Image();

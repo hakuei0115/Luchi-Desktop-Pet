@@ -110,7 +110,7 @@ public partial class MainWindow
 
     private DialogueKind? CurrentActionDialogue =>
         _state == PetState.Interacting && _machine.Interaction == InteractionKind.IdleAction
-            ? _poses.CurrentPose?.Metrics.Asset switch
+            ? _poses.TargetPose?.Metrics.Asset switch
             {
                 "luchi-hug-chick" => DialogueKind.HugChick,
                 "luchi-stargaze" => DialogueKind.Stargaze,
@@ -132,7 +132,7 @@ public partial class MainWindow
             throw new ArgumentOutOfRangeException(nameof(pose));
         _settings.Save();
         if (!enabled && _state == PetState.Interacting && _machine.Interaction == InteractionKind.IdleAction &&
-            _poses.CurrentPose?.Metrics == pose)
+            _poses.TargetPose?.Metrics == pose)
             _machine.InteractionTimerElapsed();
     }
 
@@ -145,7 +145,7 @@ public partial class MainWindow
         }
 
         var frame = _actionFrames[_nextActionFrame++];
-        PetImage.Source = frame.Image;
+        _poses.Show(frame.Image, immediate: _nextActionFrame > 1);
         if (_nextActionFrame == _actionFrames.Length)
         {
             _actionFrameTimer.Stop();

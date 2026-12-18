@@ -52,17 +52,19 @@ public partial class MainWindow
             _gazeTimer.Start();
     }
 
-    private void StopGaze()
+    private void StopGaze(bool restoreImage = true)
     {
         _gazeTimer.Stop();
-        CancelGaze();
+        CancelGaze(restoreImage);
     }
 
-    private void CancelGaze()
+    private void CancelGaze(bool restoreImage = true)
     {
         if (_gaze.Direction == GazeDirection.None)
             return;
         _gaze.Cancel();
+        if (!restoreImage)
+            return;
         PetImage.Source = _idleSprite;
         StartIdleBlink();
     }

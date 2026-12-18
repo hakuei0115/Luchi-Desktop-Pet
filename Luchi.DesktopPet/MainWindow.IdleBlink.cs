@@ -48,14 +48,15 @@ public partial class MainWindow
         _idleBlinkTimer.Start();
     }
 
-    private void PauseIdleBlink()
+    private void PauseIdleBlink(bool restoreImage = true)
     {
         _idleBlinkTimer.Stop();
 
         if (_nextIdleBlinkFrame != 0)
         {
             _nextIdleBlinkFrame = 0;
-            PetImage.Source = _idleSprite;
+            if (restoreImage)
+                PetImage.Source = _idleSprite;
         }
     }
 

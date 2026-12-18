@@ -32,7 +32,7 @@ public partial class MainWindow
 
         ResetPetScale();
         HideSpeechBubble();
-        PetImage.Source = _edgePeekFacingRight ? _edgePeekRight : _edgePeekLeft;
+        _poses.Show((_edgePeekFacingRight ? _edgePeekRight : _edgePeekLeft)!);
         _interactionTimer.Interval = TimeSpan.FromMilliseconds(EdgePeekMilliseconds);
     }
 
