@@ -79,6 +79,26 @@ internal sealed class PetCare
         Mood = Clamp(Mood - moodLoss, Mood);
     }
 
+    private const long TouchMoodCooldownMs = 30_000;
+    private long _nextPatMood, _nextAngryMood;
+
+    public bool ApplyNaturalTouch(InteractionKind kind, long now)
+    {
+        if (kind == InteractionKind.HeadPat && now >= _nextPatMood)
+        {
+            _nextPatMood = now + TouchMoodCooldownMs;
+            AddMood(1);
+            return true;
+        }
+        if (kind == InteractionKind.Angry && now >= _nextAngryMood)
+        {
+            _nextAngryMood = now + TouchMoodCooldownMs;
+            AddMood(-1);
+            return true;
+        }
+        return false;
+    }
+
     public void Clicked() => AddMood(1);
 
     public void HeadPatted() => AddMood(3);

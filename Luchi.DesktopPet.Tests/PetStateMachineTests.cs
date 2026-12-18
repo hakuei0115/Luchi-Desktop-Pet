@@ -76,6 +76,45 @@ public class PetStateMachineTests
 
     private static PetState State(Harness h) => h.Machine.State;
 
+    [Fact]
+    public void NaturalTouchCountsSuppressedClicksAndDoesNotExtendAnger()
+    {
+        var h = new Harness();
+        h.Go(PetState.Idle);
+        h.Machine.SetNaturalTouch(true);
+        h.ClickAt(0);
+        h.Log.Clear();
+        h.ClickAt(100);
+        h.ClickAt(200);
+        Assert.Empty(h.Log);
+        h.ClickAt(5000);
+        Assert.Equal(InteractionKind.Angry, h.Machine.Interaction);
+        h.Log.Clear();
+        h.ClickAt(5100);
+        Assert.Empty(h.Log);
+        h.ClickAt(7000);
+        h.ClickAt(7100);
+        h.Machine.InteractionTimerElapsed();
+        h.ClickAt(8100);
+        Assert.Equal(InteractionKind.Angry, h.Machine.Interaction);
+    }
+
+    [Fact]
+    public void AbsenceSpansSleepAndRestoreWithoutWakingPet()
+    {
+        var h = new Harness();
+        h.Go(PetState.Sleeping);
+        h.TickCountMilliseconds = PetAbsencePolicy.DelayMs;
+        Assert.True(h.Machine.Absence.TryRemind(h.TickCountMilliseconds));
+        Assert.Equal(PetState.Sleeping, State(h));
+        h.Go(PetState.Suspended);
+        h.Machine.SyncWindowAvailability();
+        Assert.Null(h.Machine.Absence.Remaining(h.TickCountMilliseconds));
+        h.Machine.DragStarted();
+        Assert.True(h.Machine.ReturningInteraction);
+        Assert.Equal(PetAbsencePolicy.DelayMs, h.Machine.Absence.Remaining(h.TickCountMilliseconds));
+    }
+
     // ---- 狀態切換與視窗可用性 ----
 
     [Fact]

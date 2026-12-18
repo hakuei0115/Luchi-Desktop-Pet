@@ -4,7 +4,8 @@ internal enum ClickReaction
 {
     Click,
     WakeUp,
-    Angry
+    Angry,
+    Suppressed
 }
 
 // 決定一次點擊要觸發哪種反應。
@@ -43,15 +44,7 @@ internal sealed class ClickReactionPolicy
             return ClickReaction.Angry;
         }
 
-        _recentClicks.Enqueue(nowMilliseconds);
-
-        while (_recentClicks.Count > 0 &&
-               nowMilliseconds - _recentClicks.Peek() > _windowMilliseconds)
-        {
-            _recentClicks.Dequeue();
-        }
-
-        if (_recentClicks.Count >= _threshold)
+        if (ReachedThreshold(nowMilliseconds))
         {
             _recentClicks.Clear();
             return ClickReaction.Angry;
@@ -60,5 +53,40 @@ internal sealed class ClickReactionPolicy
         return ClickReaction.Click;
     }
 
-    public void Reset() => _recentClicks.Clear();
+    private bool ReachedThreshold(long now)
+    {
+        _recentClicks.Enqueue(now);
+        while (_recentClicks.Count > _threshold || now - _recentClicks.Peek() > _windowMilliseconds)
+            _recentClicks.Dequeue();
+        return _recentClicks.Count == _threshold;
+    }
+
+    private const int NaturalThreshold = 4;
+    private const long ReactionCooldownMs = 600;
+    private static readonly TimeSpan NaturalWindow = TimeSpan.FromSeconds(5);
+    public static ClickReactionPolicy ForNaturalTouch() => new(NaturalThreshold, NaturalWindow);
+
+    private long _nextReaction;
+    public ClickReaction DecideNatural(bool sleeping, bool angry, long now)
+    {
+        // Register every click before limiting the presentation. Anger is never extended.
+        if (sleeping)
+        {
+            Reset();
+            _nextReaction = now + ReactionCooldownMs;
+            return ClickReaction.WakeUp;
+        }
+
+        bool rapid = ReachedThreshold(now);
+        if (angry || (!rapid && now < _nextReaction))
+            return ClickReaction.Suppressed;
+        _nextReaction = now + ReactionCooldownMs;
+        return rapid ? ClickReaction.Angry : ClickReaction.Click;
+    }
+
+    public void Reset()
+    {
+        _recentClicks.Clear();
+        _nextReaction = 0;
+    }
 }

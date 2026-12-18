@@ -2,6 +2,19 @@ namespace Luchi.DesktopPet.Tests;
 
 public class PetCareTests
 {
+    [Fact]
+    public void TouchMoodHasIndependentLimitsAcrossOptionChanges()
+    {
+        var care = new PetCare(mood: 50);
+        Assert.True(care.ApplyNaturalTouch(InteractionKind.HeadPat, 0));
+        Assert.False(care.ApplyNaturalTouch(InteractionKind.HeadPat, 29999));
+        Assert.False(care.ApplyNaturalTouch(InteractionKind.Click, 1));
+        Assert.True(care.ApplyNaturalTouch(InteractionKind.Angry, 10));
+        Assert.False(care.ApplyNaturalTouch(InteractionKind.Angry, 20));
+        Assert.True(care.ApplyNaturalTouch(InteractionKind.HeadPat, 30000));
+        Assert.Equal(51, care.Mood);
+    }
+
     private static readonly DateTime Now = new(2026, 12, 16, 10, 0, 0);
 
     [Fact]

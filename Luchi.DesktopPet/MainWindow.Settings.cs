@@ -74,6 +74,9 @@ public partial class MainWindow
     private void SetChatterFrequency(ChatterFrequency frequency)
     {
         _settings.ChatterFrequency = frequency;
+        if (frequency == ChatterFrequency.Off && (_dreaming ||
+            (_state == PetState.Interacting && _machine.Interaction == InteractionKind.Seeking)))
+            HideSpeechBubble();
         _settings.Save();
         ScheduleChatter();
     }
@@ -194,6 +197,7 @@ public partial class MainWindow
         }
 
         AddToggle(SettingsMenuItem, "靠近時看向游標", () => _settings.GazeTrackingEnabled, SetGazeEnabled);
+        AddToggle(SettingsMenuItem, "摸頭、輕戳與找主人", () => _settings.NaturalTouchEnabled, SetNaturalTouchEnabled);
         SettingsMenuItem.Items.Add(roamingItem);
         SettingsMenuItem.Items.Add(frequencyItem);
         SettingsMenuItem.Items.Add(speedItem);
@@ -325,6 +329,7 @@ public partial class MainWindow
         }
 
         AddToggle(settingsItem, "靠近時看向游標", () => _settings.GazeTrackingEnabled, SetGazeEnabled);
+        AddToggle(settingsItem, "摸頭、輕戳與找主人", () => _settings.NaturalTouchEnabled, SetNaturalTouchEnabled);
         settingsItem.DropDownItems.Add(roamingItem);
         settingsItem.DropDownItems.Add(frequencyItem);
         settingsItem.DropDownItems.Add(speedItem);

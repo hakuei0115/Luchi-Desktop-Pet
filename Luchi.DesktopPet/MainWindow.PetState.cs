@@ -53,6 +53,7 @@ public partial class MainWindow : IPetHost
         InitializeIdleActions();
         InitializeGaze();
         InitializeCare();
+        InitializeAbsence();
 
         _interactionTimer.Tick += InteractionTimer_Tick;
         _sleepTimer.Tick += SleepTimer_Tick;
@@ -106,6 +107,7 @@ public partial class MainWindow : IPetHost
 
     private void ExitState(PetState state)
     {
+        StopAbsencePresentation();
         switch (state)
         {
             case PetState.Idle:
@@ -205,6 +207,7 @@ public partial class MainWindow : IPetHost
                 ResetPetScale();
                 break;
         }
+        ScheduleAbsence();
     }
 
     private void EnterInteracting(InteractionKind interaction)
@@ -212,22 +215,25 @@ public partial class MainWindow : IPetHost
         switch (interaction)
         {
             case InteractionKind.Click:
-                PetImage.Source = _happySprite;
+                PetImage.Source = _machine.NaturalTouch ? _surprisedSprite : _happySprite;
                 PlayClickAnimation();
                 ShowSpeechBubble(_dialogue.Pick(_care.ClickLine()));
-                _care.Clicked();
-                SaveCare();
+                ApplyTouchMood(interaction);
                 _interactionTimer.Interval = ClickReactionDuration;
                 break;
 
             case InteractionKind.HeadPat:
                 // 閉上眼睛微笑，享受被摸頭。
-                PetImage.Source = _idleBlinkFrames[2].Image;
+                PetImage.Source = _machine.NaturalTouch ? _happySprite : _idleBlinkFrames[2].Image;
                 PlayClickAnimation();
                 ShowSpeechBubble(_dialogue.Pick(DialogueKind.HeadPat));
-                _care.HeadPatted();
-                SaveCare();
+                ApplyTouchMood(interaction);
                 _interactionTimer.Interval = ClickReactionDuration;
+                break;
+
+            case InteractionKind.Seeking:
+                ShowSeeking();
+                _interactionTimer.Interval = SeekDuration;
                 break;
 
             case InteractionKind.IdleAction:
@@ -270,8 +276,7 @@ public partial class MainWindow : IPetHost
                 PetImage.Source = _angrySprite;
                 PlayClickAnimation();
                 ShowSpeechBubble(_dialogue.Pick(DialogueKind.Angry));
-                _care.Annoyed();
-                SaveCare();
+                ApplyTouchMood(interaction);
                 _interactionTimer.Interval = AngryDuration;
                 break;
         }
@@ -335,10 +340,13 @@ public partial class MainWindow : IPetHost
 
         e.Handled = true;
 
+        StopAbsencePresentation();
         _pressStartPosition = e.GetPosition(this);
         _machine.PressStarted(PetImage.CaptureMouse());
         if (_isPressPending && _state == PetState.Idle)
             StopGaze();
+        else if (!_isPressPending)
+            ScheduleAbsence();
     }
 
     private void PetImage_MouseMove(
@@ -414,6 +422,7 @@ public partial class MainWindow : IPetHost
     {
         EndPress();
         _machine.PressEndedWithoutClick();
+        ScheduleAbsence();
     }
 
     private void DragPet()

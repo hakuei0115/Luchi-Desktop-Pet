@@ -29,6 +29,17 @@ public sealed class PetSettingsTests : IDisposable
         Assert.False(PetSettings.Load(SettingsPath).GazeTrackingEnabled);
     }
 
+    [Fact]
+    public void NaturalTouchEnabled_DefaultsOnAndPersistsOff()
+    {
+        WriteRaw("{}");
+        var settings = PetSettings.Load(SettingsPath);
+        Assert.True(settings.NaturalTouchEnabled);
+        settings.NaturalTouchEnabled = false;
+        settings.Save(SettingsPath);
+        Assert.False(PetSettings.Load(SettingsPath).NaturalTouchEnabled);
+    }
+
     private void WriteRaw(string content)
     {
         Directory.CreateDirectory(_directory);

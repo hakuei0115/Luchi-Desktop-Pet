@@ -38,6 +38,8 @@ internal sealed class PetSettings
 
     public bool GazeTrackingEnabled { get; set; } = true;
 
+    public bool NaturalTouchEnabled { get; set; } = true;
+
     public bool RoamingEnabled { get; set; } = true;
 
     public RoamingFrequency RoamingFrequency { get; set; } =

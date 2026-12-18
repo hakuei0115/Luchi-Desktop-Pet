@@ -25,6 +25,7 @@ internal enum PetState
 internal enum InteractionKind
 {
     Click,
+    Seeking,
     Wave,
     // 被點擊叫醒，顯示睡眼惺忪（Drowsy）。
     WakeUp,
@@ -105,11 +106,27 @@ internal sealed class PetStateMachine
         ClickReactionPolicy clickPolicy,
         HourlyWavePolicy hourlyWave)
     {
+        Absence = new PetAbsencePolicy(clock.TickCountMilliseconds);
         _host = host;
         _clock = clock;
         _idleLadder = idleLadder;
         _clickPolicy = clickPolicy;
         _hourlyWave = hourlyWave;
+    }
+
+    public PetAbsencePolicy Absence { get; }
+    private readonly ClickReactionPolicy _naturalClicks = ClickReactionPolicy.ForNaturalTouch();
+    public bool NaturalTouch { get; private set; }
+    public bool ReturningInteraction { get; private set; }
+
+    private void MarkVisit() =>
+        ReturningInteraction = Absence.Interacted(_clock.TickCountMilliseconds);
+
+    public void SetNaturalTouch(bool enabled)
+    {
+        NaturalTouch = enabled;
+        _clickPolicy.Reset();
+        _naturalClicks.Reset();
     }
 
     public PetState State { get; private set; } = PetState.Suspended;
@@ -203,7 +220,20 @@ internal sealed class PetStateMachine
     // zone 是點擊位置。叫醒與生氣不分位置；一般點擊在頭上時變成摸頭。
     public void Clicked(TouchZone zone = TouchZone.Body)
     {
-        InteractionKind reaction = ChooseClickReaction();
+        MarkVisit();
+        bool sleeping = State == PetState.Sleeping;
+        bool angry = State == PetState.Interacting && Interaction == InteractionKind.Angry;
+        var choice = NaturalTouch
+            ? _naturalClicks.DecideNatural(sleeping, angry, _clock.TickCountMilliseconds)
+            : _clickPolicy.Decide(sleeping, angry, _clock.TickCountMilliseconds);
+        if (choice == ClickReaction.Suppressed)
+            return;
+        InteractionKind reaction = choice switch
+        {
+            ClickReaction.WakeUp => InteractionKind.WakeUp,
+            ClickReaction.Angry => InteractionKind.Angry,
+            _ => InteractionKind.Click
+        };
 
         if (reaction == InteractionKind.Click && zone == TouchZone.Head)
         {
@@ -225,7 +255,11 @@ internal sealed class PetStateMachine
         }
     }
 
-    public void DragStarted() => TransitionTo(PetState.Dragging);
+    public void DragStarted()
+    {
+        MarkVisit();
+        TransitionTo(PetState.Dragging);
+    }
 
     // 拖曳結束。拖曳期間若已隱藏或最小化，保持 Suspended；放在半空中就掉下來。
     public void DragEnded()
@@ -332,6 +366,7 @@ internal sealed class PetStateMachine
         if (CanBeFed)
         {
             _clock.MarkInteraction();
+            MarkVisit();
             TransitionTo(PetState.Interacting, InteractionKind.Feeding);
         }
     }
@@ -344,19 +379,6 @@ internal sealed class PetStateMachine
             TransitionTo(PetState.Interacting, InteractionKind.Chat);
         }
     }
-
-    // 點擊要觸發哪種反應，規則在 ClickReactionPolicy。
-    private InteractionKind ChooseClickReaction() =>
-        _clickPolicy.Decide(
-            isSleeping: State == PetState.Sleeping,
-            isAngry: State == PetState.Interacting &&
-                     Interaction == InteractionKind.Angry,
-            nowMilliseconds: _clock.TickCountMilliseconds) switch
-        {
-            ClickReaction.WakeUp => InteractionKind.WakeUp,
-            ClickReaction.Angry => InteractionKind.Angry,
-            _ => InteractionKind.Click
-        };
 
     internal static IdleStage? ToIdleStage(PetState state) => state switch
     {

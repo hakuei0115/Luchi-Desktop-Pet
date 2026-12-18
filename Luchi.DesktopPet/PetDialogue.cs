@@ -3,6 +3,7 @@ namespace Luchi.DesktopPet;
 internal enum DialogueKind
 {
     Click,
+    Seeking,
     HeadPat,
     WakeUp,
     Angry,
@@ -24,6 +25,7 @@ internal sealed class PetDialogue
 {
     private static readonly Dictionary<DialogueKind, string[]> Pools = new()
     {
+        [DialogueKind.Seeking] = ["主人，你在這裡嗎？", "我想找主人說說話。"],
         [DialogueKind.Click] =
         [
             "主人，怎麼了？",
