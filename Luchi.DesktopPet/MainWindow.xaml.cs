@@ -49,10 +49,10 @@ namespace Luchi.DesktopPet
 
             _sleepySprite = PetSpriteFactory.Create(
                 "Assets/luchi-sleepy-1.png",
-                1214,
-                1295,
-                19,
-                new Point(593, 1276));
+                1186,
+                1327,
+                26,
+                new Point(615, 1307));
 
             _surprisedSprite = PetSpriteFactory.Create(
                 "Assets/luchi-surprised.png",
@@ -77,10 +77,10 @@ namespace Luchi.DesktopPet
 
             _drowsySprite = PetSpriteFactory.Create(
                 "Assets/luchi-drowsy.png",
-                1024,
-                1536,
-                16,
-                new Point(512, 1524));
+                1186,
+                1327,
+                22,
+                new Point(604, 1301));
 
             _sadSprite = PetSpriteFactory.Create(
                 "Assets/luchi-sad.png",
