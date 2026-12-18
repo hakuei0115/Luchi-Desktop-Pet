@@ -51,6 +51,7 @@ public partial class MainWindow : IPetHost
             new HourlyWavePolicy(DateTime.Now));
 
         InitializeIdleActions();
+        InitializeGaze();
         InitializeCare();
 
         _interactionTimer.Tick += InteractionTimer_Tick;
@@ -108,6 +109,7 @@ public partial class MainWindow : IPetHost
         switch (state)
         {
             case PetState.Idle:
+                StopGaze();
                 PauseIdleBlink();
                 _roamingTimer.Stop();
                 _sleepTimer.Stop();
@@ -156,6 +158,7 @@ public partial class MainWindow : IPetHost
                 PetImage.Source = _idleSprite;
                 ResetPetScale();
                 StartIdleBlink();
+                StartGaze();
                 StartRoamingCountdown();
                 StartSleepCountdown();
                 StartIdleActionCountdown();
@@ -334,6 +337,8 @@ public partial class MainWindow : IPetHost
 
         _pressStartPosition = e.GetPosition(this);
         _machine.PressStarted(PetImage.CaptureMouse());
+        if (_isPressPending && _state == PetState.Idle)
+            StopGaze();
     }
 
     private void PetImage_MouseMove(

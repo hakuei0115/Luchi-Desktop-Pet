@@ -18,6 +18,17 @@ public sealed class PetSettingsTests : IDisposable
         }
     }
 
+    [Fact]
+    public void GazeTrackingEnabled_DefaultsOnAndPersistsOff()
+    {
+        WriteRaw("{}");
+        var settings = PetSettings.Load(SettingsPath);
+        Assert.True(settings.GazeTrackingEnabled);
+        settings.GazeTrackingEnabled = false;
+        settings.Save(SettingsPath);
+        Assert.False(PetSettings.Load(SettingsPath).GazeTrackingEnabled);
+    }
+
     private void WriteRaw(string content)
     {
         Directory.CreateDirectory(_directory);

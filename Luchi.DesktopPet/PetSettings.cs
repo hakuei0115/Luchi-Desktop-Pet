@@ -36,6 +36,8 @@ internal sealed class PetSettings
         Converters = { new JsonStringEnumConverter() }
     };
 
+    public bool GazeTrackingEnabled { get; set; } = true;
+
     public bool RoamingEnabled { get; set; } = true;
 
     public RoamingFrequency RoamingFrequency { get; set; } =

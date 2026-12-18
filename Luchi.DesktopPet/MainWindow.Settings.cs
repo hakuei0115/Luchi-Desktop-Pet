@@ -43,6 +43,22 @@ public partial class MainWindow
 
     private Action _syncTraySettings = () => { };
 
+    private static void AddToggle(MenuItem parent, string label, Func<bool> read, Action<bool> write)
+    {
+        var item = new MenuItem { Header = label, IsCheckable = true, IsChecked = read() };
+        item.Click += (_, _) => write(item.IsChecked);
+        parent.SubmenuOpened += (_, _) => item.IsChecked = read();
+        parent.Items.Add(item);
+    }
+
+    private static void AddToggle(Forms.ToolStripMenuItem parent, string label, Func<bool> read, Action<bool> write)
+    {
+        var item = new Forms.ToolStripMenuItem(label) { CheckOnClick = true, Checked = read() };
+        item.Click += (_, _) => write(item.Checked);
+        parent.DropDownOpening += (_, _) => item.Checked = read();
+        parent.DropDownItems.Add(item);
+    }
+
     private void SetRoamingEnabled(bool enabled)
     {
         _settings.RoamingEnabled = enabled;
@@ -177,6 +193,7 @@ public partial class MainWindow
             };
         }
 
+        AddToggle(SettingsMenuItem, "靠近時看向游標", () => _settings.GazeTrackingEnabled, SetGazeEnabled);
         SettingsMenuItem.Items.Add(roamingItem);
         SettingsMenuItem.Items.Add(frequencyItem);
         SettingsMenuItem.Items.Add(speedItem);
@@ -307,6 +324,7 @@ public partial class MainWindow
             };
         }
 
+        AddToggle(settingsItem, "靠近時看向游標", () => _settings.GazeTrackingEnabled, SetGazeEnabled);
         settingsItem.DropDownItems.Add(roamingItem);
         settingsItem.DropDownItems.Add(frequencyItem);
         settingsItem.DropDownItems.Add(speedItem);
