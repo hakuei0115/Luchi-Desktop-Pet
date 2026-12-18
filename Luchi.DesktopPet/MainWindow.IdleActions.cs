@@ -4,7 +4,7 @@ using System.Windows.Threading;
 
 namespace Luchi.DesktopPet;
 
-// 待機小動作：待機時偶爾自己打哈欠、伸懶腰或東張西望，依序播放一組影格後回到待機。
+// 待機小動作：待機時偶爾自己打哈欠、伸懶腰、東張西望或沉思，播完回到待機。
 // 什麼時候做由狀態機決定（只在 Idle 且沒有按著滑鼠），這裡負責挑動作與播放。
 public partial class MainWindow
 {
@@ -13,12 +13,12 @@ public partial class MainWindow
 
     private readonly DispatcherTimer _idleActionTimer = new();
     private readonly DispatcherTimer _actionFrameTimer = new();
-    private (ImageSource Image, int HoldMilliseconds)[][] _idleActions = [];
+    private readonly Dictionary<string, ImageSource> _idleActionSprites = new();
     private (ImageSource Image, int HoldMilliseconds)[] _actionFrames = [];
     private int _nextActionFrame;
     private int? _lastIdleAction;
 
-    // 小動作的影格都對齊到待機圖的比例與腳底位置，上方多留 300 像素給舉高的雙手。
+    // 打哈欠、伸懶腰與東張西望的影格，上方多留 300 像素給舉高的雙手。
     private static ImageSource LoadActionFrame(string name) =>
         PetSpriteFactory.Create(
             $"Assets/luchi-{name}.png",
@@ -29,27 +29,14 @@ public partial class MainWindow
 
     private void InitializeIdleActions()
     {
-        _idleActions =
-        [
-            // 打哈欠：開始、張大嘴、結束（眼角有淚）。
-            [
-                (LoadActionFrame("yawn-1"), 500),
-                (LoadActionFrame("yawn-2"), 1200),
-                (LoadActionFrame("yawn-3"), 700)
-            ],
-            // 伸懶腰：舉到一半、雙手高舉、放鬆。
-            [
-                (LoadActionFrame("stretch-1"), 500),
-                (LoadActionFrame("stretch-2"), 1300),
-                (LoadActionFrame("stretch-3"), 500)
-            ],
-            // 東張西望：看左、看右、再看左。
-            [
-                (LoadActionFrame("look-1"), 900),
-                (LoadActionFrame("look-2"), 1100),
-                (LoadActionFrame("look-1"), 500)
-            ]
-        ];
+        var spriteNames = IdleActionCatalog.Actions.SelectMany(action => action)
+            .Select(frame => frame.Sprite).Distinct();
+        foreach (string name in spriteNames)
+        {
+            _idleActionSprites[name] = name == IdleActionCatalog.ThinkingSprite
+                ? PetSpriteFactory.Create("Assets/luchi-thinking.png", 1186, 1327, 22, new Point(598, 1289))
+                : LoadActionFrame(name);
+        }
 
         _idleActionTimer.Tick += (_, _) =>
         {
@@ -91,13 +78,12 @@ public partial class MainWindow
     // 互動計時器設成整段動作的長度。
     private void PlayIdleAction()
     {
-        int index = NoRepeat.Pick(
-            _idleActions.Length,
-            _lastIdleAction,
-            Random.Shared.Next);
+        int index = IdleActionCatalog.Pick(_lastIdleAction, Random.Shared.Next);
 
         _lastIdleAction = index;
-        _actionFrames = _idleActions[index];
+        _actionFrames = IdleActionCatalog.Actions[index]
+            .Select(frame => (_idleActionSprites[frame.Sprite], frame.HoldMilliseconds(Random.Shared.Next)))
+            .ToArray();
         _nextActionFrame = 0;
 
         ResetPetScale();

@@ -55,6 +55,7 @@
     <None Remove="Assets\luchi-stretch-3.png" />
     <None Remove="Assets\luchi-look-1.png" />
     <None Remove="Assets\luchi-look-2.png" />
+    <None Remove="Assets\luchi-thinking.png" />
   </ItemGroup>
 
   <ItemGroup>
@@ -161,6 +162,9 @@
       <CopyToOutputDirectory>Never</CopyToOutputDirectory>
     </Resource>
     <Resource Include="Assets\luchi-look-2.png">
+      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+    </Resource>
+    <Resource Include="Assets\luchi-thinking.png">
       <CopyToOutputDirectory>Never</CopyToOutputDirectory>
     </Resource>
   </ItemGroup>
