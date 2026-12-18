@@ -108,6 +108,16 @@ internal sealed class PetCare
     public bool IsCoolingDown(PetFood food, DateTime now) =>
         _lastFed.TryGetValue(food, out DateTime last) && now - last < FoodCooldown;
 
+    public static (string Sprite, DialogueKind Line) FeedingFeedback(PetFood food, FeedResult result) =>
+        (result, food) switch
+        {
+            (FeedResult.Full, _) => ("idle", DialogueKind.Full),
+            (FeedResult.Ate, PetFood.RiceBall) => ("eat-riceball", DialogueKind.AteRiceBall),
+            (FeedResult.Ate, PetFood.Cake) => ("eat-cake", DialogueKind.AteCake),
+            (FeedResult.Ate, PetFood.Tea) => ("drink-tea", DialogueKind.DrankTea),
+            _ => throw new InvalidOperationException("只有已進食或吃飽才顯示餵食回饋。")
+        };
+
     public FeedResult Feed(PetFood food, DateTime now)
     {
         if (IsCoolingDown(food, now))

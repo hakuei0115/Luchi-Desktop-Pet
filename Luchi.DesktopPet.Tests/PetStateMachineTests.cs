@@ -615,6 +615,45 @@ public class PetStateMachineTests
 
     // ---- 餵食 ----
 
+    [Fact]
+    public void Feeding_ExpiresToIdle()
+    {
+        var h = new Harness();
+        h.Go(PetState.Idle);
+        h.Machine.Fed();
+        Assert.True(h.Machine.InteractionTimerElapsed());
+        Assert.Equal(PetState.Idle, State(h));
+    }
+
+    [Fact]
+    public void Feeding_ClickReplacesInteraction()
+    {
+        var h = new Harness();
+        h.Go(PetState.Idle);
+        h.Machine.Fed();
+        h.Log.Clear();
+        h.ClickAt(100);
+        Assert.Equal(["exit Interacting", "enter Interacting"], h.Log);
+        Assert.Equal(InteractionKind.Click, h.Machine.Interaction);
+    }
+
+    [Fact]
+    public void Feeding_DragIgnoresTimeoutAndLands()
+    {
+        var h = new Harness { FallNeeded = true };
+        h.Go(PetState.Idle);
+        h.Machine.Fed();
+        h.Machine.DragStarted();
+        Assert.False(h.Machine.InteractionTimerElapsed());
+        Assert.Equal(PetState.Dragging, State(h));
+        h.Machine.DragEnded();
+        Assert.Equal(PetState.Falling, State(h));
+        h.Machine.FallLanded();
+        Assert.Equal(InteractionKind.Landing, h.Machine.Interaction);
+        Assert.True(h.Machine.InteractionTimerElapsed());
+        Assert.Equal(PetState.Idle, State(h));
+    }
+
     [Theory]
     [InlineData((int)PetState.Idle)]
     [InlineData((int)PetState.Walking)]

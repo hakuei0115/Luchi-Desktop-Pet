@@ -1,4 +1,6 @@
+using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 using System.Windows.Threading;
 using Forms = System.Windows.Forms;
 
@@ -21,6 +23,7 @@ public partial class MainWindow
     private PetCare _care = null!;
     private FeedResult _feedResult;
     private PetFood _fedFood;
+    private readonly Dictionary<string, ImageSource> _feedingSprites = [];
 
     private string CareStatus =>
         $"飽足 {Math.Round(_care.Satiety)}　心情 {Math.Round(_care.Mood)}";
@@ -28,6 +31,13 @@ public partial class MainWindow
     private void InitializeCare()
     {
         _care = new PetCare(_settings.Satiety, _settings.Mood);
+        _feedingSprites["idle"] = _idleSprite;
+        _feedingSprites["eat-riceball"] = PetSpriteFactory.Create(
+            "Assets/luchi-eat-riceball.png", 1186, 1327, 19, new Point(586, 1315));
+        _feedingSprites["eat-cake"] = PetSpriteFactory.Create(
+            "Assets/luchi-eat-cake.png", 1186, 1327, 17, new Point(586, 1316));
+        _feedingSprites["drink-tea"] = PetSpriteFactory.Create(
+            "Assets/luchi-drink-tea.png", 1186, 1327, 18, new Point(586, 1315));
 
         _careTimer.Tick += (_, _) =>
         {
@@ -74,23 +84,9 @@ public partial class MainWindow
     {
         ResetPetScale();
 
-        if (_feedResult == FeedResult.Full)
-        {
-            PetImage.Source = _idleSprite;
-            ShowSpeechBubble(_dialogue.Pick(DialogueKind.Full));
-        }
-        else
-        {
-            PetImage.Source = _happySprite;
-            PlayClickAnimation();
-            ShowSpeechBubble(_dialogue.Pick(_fedFood switch
-            {
-                PetFood.RiceBall => DialogueKind.AteRiceBall,
-                PetFood.Cake => DialogueKind.AteCake,
-                _ => DialogueKind.DrankTea
-            }));
-        }
-
+        var (sprite, line) = PetCare.FeedingFeedback(_fedFood, _feedResult);
+        PetImage.Source = _feedingSprites[sprite];
+        ShowSpeechBubble(_dialogue.Pick(line));
         _interactionTimer.Interval = FeedDuration;
     }
 

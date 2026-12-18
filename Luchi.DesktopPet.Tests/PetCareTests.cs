@@ -2,6 +2,16 @@ namespace Luchi.DesktopPet.Tests;
 
 public class PetCareTests
 {
+    [Theory]
+    [InlineData((int)PetFood.RiceBall, "eat-riceball", (int)DialogueKind.AteRiceBall)]
+    [InlineData((int)PetFood.Cake, "eat-cake", (int)DialogueKind.AteCake)]
+    [InlineData((int)PetFood.Tea, "drink-tea", (int)DialogueKind.DrankTea)]
+    public void FeedingFeedback_SelectsPoseAndLine(int food, string sprite, int line)
+    {
+        Assert.Equal((sprite, (DialogueKind)line), PetCare.FeedingFeedback((PetFood)food, FeedResult.Ate));
+        Assert.Equal(("idle", DialogueKind.Full), PetCare.FeedingFeedback((PetFood)food, FeedResult.Full));
+    }
+
     [Fact]
     public void TouchMoodHasIndependentLimitsAcrossOptionChanges()
     {
