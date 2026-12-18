@@ -7,7 +7,15 @@ internal enum DialogueKind
     WakeUp,
     Angry,
     Sad,
-    Chat
+    Chat,
+    // 照顧系統
+    Hungry,
+    Gloomy,
+    Cheerful,
+    Full,
+    AteRiceBall,
+    AteCake,
+    DrankTea
 }
 
 // 露希的台詞。每種情境有一組，隨機挑一句，同一情境不會連續說同一句。
@@ -57,6 +65,48 @@ internal sealed class PetDialogue
             "主人在忙什麼呢？",
             "我會在這裡陪著你。",
             "坐太久了，起來動一動吧。"
+        ],
+        [DialogueKind.Hungry] =
+        [
+            "肚子餓了…",
+            "主人，有沒有點心呀？",
+            "咕嚕嚕…剛剛那不是我喔。"
+        ],
+        [DialogueKind.Gloomy] =
+        [
+            "唉…",
+            "今天有點提不起勁…",
+            "可以陪我一下嗎…"
+        ],
+        [DialogueKind.Cheerful] =
+        [
+            "今天心情超好的！",
+            "有主人在真好～",
+            "哼哼～♪"
+        ],
+        [DialogueKind.Full] =
+        [
+            "吃不下了～",
+            "肚子圓滾滾的了…",
+            "等一下再吃好不好？"
+        ],
+        [DialogueKind.AteRiceBall] =
+        [
+            "吃了飯糰，好有飽足感！",
+            "飯糰好好吃～",
+            "謝謝主人的飯糰。"
+        ],
+        [DialogueKind.AteCake] =
+        [
+            "是蛋糕！我最喜歡了！",
+            "蛋糕好幸福～",
+            "主人怎麼知道我想吃蛋糕！"
+        ],
+        [DialogueKind.DrankTea] =
+        [
+            "喝口茶，好放鬆～",
+            "這茶好香喔。",
+            "主人也要記得喝水喔。"
         ]
     };
 

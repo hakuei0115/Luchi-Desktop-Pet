@@ -51,6 +51,7 @@ public partial class MainWindow : IPetHost
             new HourlyWavePolicy(DateTime.Now));
 
         InitializeIdleActions();
+        InitializeCare();
 
         _interactionTimer.Tick += InteractionTimer_Tick;
         _sleepTimer.Tick += SleepTimer_Tick;
@@ -210,7 +211,9 @@ public partial class MainWindow : IPetHost
             case InteractionKind.Click:
                 PetImage.Source = _happySprite;
                 PlayClickAnimation();
-                ShowSpeechBubble(_dialogue.Pick(DialogueKind.Click));
+                ShowSpeechBubble(_dialogue.Pick(_care.ClickLine()));
+                _care.Clicked();
+                SaveCare();
                 _interactionTimer.Interval = ClickReactionDuration;
                 break;
 
@@ -219,6 +222,8 @@ public partial class MainWindow : IPetHost
                 PetImage.Source = _idleBlinkFrames[2].Image;
                 PlayClickAnimation();
                 ShowSpeechBubble(_dialogue.Pick(DialogueKind.HeadPat));
+                _care.HeadPatted();
+                SaveCare();
                 _interactionTimer.Interval = ClickReactionDuration;
                 break;
 
@@ -230,6 +235,10 @@ public partial class MainWindow : IPetHost
                 PlayEdgePeek();
                 break;
 
+            case InteractionKind.Feeding:
+                PlayFeeding();
+                break;
+
             case InteractionKind.Landing:
                 PlayLanding();
                 break;
@@ -237,7 +246,7 @@ public partial class MainWindow : IPetHost
             case InteractionKind.Chat:
                 PetImage.Source = _idleSprite;
                 ResetPetScale();
-                ShowSpeechBubble(_dialogue.Pick(DialogueKind.Chat));
+                ShowSpeechBubble(_dialogue.Pick(_care.ChatLine(Random.Shared.NextDouble())));
                 _interactionTimer.Interval = ChatDuration;
                 break;
 
@@ -258,6 +267,8 @@ public partial class MainWindow : IPetHost
                 PetImage.Source = _angrySprite;
                 PlayClickAnimation();
                 ShowSpeechBubble(_dialogue.Pick(DialogueKind.Angry));
+                _care.Annoyed();
+                SaveCare();
                 _interactionTimer.Interval = AngryDuration;
                 break;
         }

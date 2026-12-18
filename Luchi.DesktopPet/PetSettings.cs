@@ -48,6 +48,11 @@ internal sealed class PetSettings
     public ChatterFrequency ChatterFrequency { get; set; } =
         ChatterFrequency.Medium;
 
+    // 照顧系統的數值，下次啟動延續。
+    public double Satiety { get; set; } = PetCare.DefaultSatiety;
+
+    public double Mood { get; set; } = PetCare.DefaultMood;
+
     // 待機時自己說話的間隔（秒），在範圍內隨機；關閉時為 null。
     [JsonIgnore]
     public (double Min, double Max)? ChatterIntervalSeconds =>

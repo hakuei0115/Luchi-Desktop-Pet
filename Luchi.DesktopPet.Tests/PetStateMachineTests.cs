@@ -549,6 +549,41 @@ public class PetStateMachineTests
         Assert.Equal(PetState.Falling, State(h));
     }
 
+    // ---- 餵食 ----
+
+    [Theory]
+    [InlineData((int)PetState.Idle)]
+    [InlineData((int)PetState.Walking)]
+    [InlineData((int)PetState.Reading)]
+    [InlineData((int)PetState.Sleeping)]
+    public void Fed_ShowsFeedingAndCountsAsInteraction(int state)
+    {
+        var h = new Harness();
+        h.Go((PetState)state);
+        h.SinceLastInteraction = TimeSpan.FromMinutes(6);
+
+        h.Machine.Fed();
+
+        Assert.Equal(PetState.Interacting, State(h));
+        Assert.Equal(InteractionKind.Feeding, h.Machine.Interaction);
+        Assert.Equal(TimeSpan.Zero, h.SinceLastInteraction);
+    }
+
+    [Theory]
+    [InlineData((int)PetState.Dragging)]
+    [InlineData((int)PetState.Falling)]
+    [InlineData((int)PetState.Suspended)]
+    public void Fed_WhenNotPossible_IsIgnored(int state)
+    {
+        var h = new Harness();
+        h.Go((PetState)state);
+
+        h.Machine.Fed();
+
+        Assert.Equal((PetState)state, State(h));
+        Assert.Empty(h.Log);
+    }
+
     // ---- 邊緣反應 ----
 
     [Fact]

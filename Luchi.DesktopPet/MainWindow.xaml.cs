@@ -94,6 +94,7 @@ namespace Luchi.DesktopPet
             InitializeSettingsMenu();
             InitializeRoaming();
             InitializePetState();
+            InitializeCareMenu();
 
             _trayMenu = CreateTrayMenu();
 
@@ -155,6 +156,8 @@ namespace Luchi.DesktopPet
                 "離開",
                 null,
                 TrayExitMenuItem_Click);
+
+            AddCareTrayItems(menu);
 
             menu.Opening += (sender, e) =>
             {

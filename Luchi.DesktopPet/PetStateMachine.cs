@@ -39,7 +39,9 @@ internal enum InteractionKind
     // 漫遊走到螢幕左右邊緣：停下來往外張望一下。
     EdgePeek,
     // 掉到地面的瞬間：身體壓扁再彈回，播完回到 Idle。
-    Landing
+    Landing,
+    // 被餵食（或太飽吃不下）。
+    Feeding
 }
 
 internal enum SleepTickResult
@@ -317,6 +319,20 @@ internal sealed class PetStateMachine
         if (State == PetState.Walking)
         {
             TransitionTo(PetState.Interacting, InteractionKind.EdgePeek);
+        }
+    }
+
+    // 拖曳中、掉落中與隱藏時不能餵食。
+    public bool CanBeFed =>
+        State is not (PetState.Dragging or PetState.Falling or PetState.Suspended);
+
+    // 餵食算作互動；睡著時會醒來。
+    public void Fed()
+    {
+        if (CanBeFed)
+        {
+            _clock.MarkInteraction();
+            TransitionTo(PetState.Interacting, InteractionKind.Feeding);
         }
     }
 
