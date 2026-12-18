@@ -25,6 +25,11 @@ internal sealed record PoseMetrics(string Asset, int Width, int Height, Point Co
         new(547, 645), new(644, 700), new(730, 832), new(776, 963), new(724, 1037),
         new(618, 1093), new(489, 1128), new(369, 1121), new(273, 1080)], new(750, 755, 62, 57));
 
+    internal static readonly PoseMetrics ProneRest = new("luchi-prone-rest", 1186, 1327,
+        new(583.5, 1310), [new(171, 914), new(242, 778), new(341, 681), new(442, 638), new(540, 634),
+        new(644, 687), new(728, 794), new(786, 937), new(748, 1022), new(641, 1086),
+        new(505, 1126), new(368, 1122), new(249, 1060), new(189, 991)], Rect.Empty);
+
     internal Point ToCanvas(Point source) => CanvasContact + (source - Contact) * StandingScale;
     internal Point ToSource(Point canvas) => Contact + (canvas - CanvasContact) / StandingScale;
 

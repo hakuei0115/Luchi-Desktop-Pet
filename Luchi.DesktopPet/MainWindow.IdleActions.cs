@@ -33,9 +33,14 @@ public partial class MainWindow
             .Select(frame => frame.Sprite).Distinct();
         foreach (string name in spriteNames)
         {
-            _idleActionSprites[name] = name == IdleActionCatalog.ThinkingSprite
-                ? PetSpriteFactory.Create("Assets/luchi-thinking.png", 1186, 1327, 22, new Point(598, 1289))
-                : LoadActionFrame(name);
+            _idleActionSprites[name] = name switch
+            {
+                IdleActionCatalog.ThinkingSprite => PetSpriteFactory.Create("Assets/luchi-thinking.png",
+                    1186, 1327, 22, new Point(598, 1289)),
+                "sit-rest" => _poses.Load(PoseMetrics.SitRest),
+                "prone-rest" => _poses.Load(PoseMetrics.ProneRest),
+                _ => LoadActionFrame(name)
+            };
         }
 
         _idleActionTimer.Tick += (_, _) =>
@@ -79,7 +84,8 @@ public partial class MainWindow
     // 互動計時器設成整段動作的長度。
     private void PlayIdleAction()
     {
-        int index = IdleActionCatalog.Pick(_lastIdleAction, Random.Shared.Next);
+        int index = IdleActionCatalog.Pick(_lastIdleAction, Random.Shared.Next, IsOnGround(),
+            _machine.TimeUntilReading, _settings.SitRestEnabled, _settings.ProneRestEnabled);
 
         _lastIdleAction = index;
         _actionFrames = IdleActionCatalog.Actions[index]
@@ -95,6 +101,18 @@ public partial class MainWindow
             _actionFrames.Sum(frame => frame.HoldMilliseconds));
     }
 
+    private void SetRestEnabled(PoseMetrics pose, bool enabled)
+    {
+        if (pose == PoseMetrics.SitRest)
+            _settings.SitRestEnabled = enabled;
+        else
+            _settings.ProneRestEnabled = enabled;
+        _settings.Save();
+        if (!enabled && _state == PetState.Interacting && _machine.Interaction == InteractionKind.IdleAction &&
+            _poses.CurrentPose?.Metrics == pose)
+            _machine.InteractionTimerElapsed();
+    }
+
     private void ShowNextActionFrame()
     {
         if (_nextActionFrame >= _actionFrames.Length)
@@ -105,6 +123,11 @@ public partial class MainWindow
 
         var frame = _actionFrames[_nextActionFrame++];
         PetImage.Source = frame.Image;
+        if (_nextActionFrame == _actionFrames.Length)
+        {
+            _actionFrameTimer.Stop();
+            return;
+        }
         _actionFrameTimer.Interval = TimeSpan.FromMilliseconds(frame.HoldMilliseconds);
         _actionFrameTimer.Start();
     }

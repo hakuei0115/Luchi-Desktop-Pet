@@ -51,6 +51,19 @@ public sealed class PetSettingsTests : IDisposable
         Assert.False(PetSettings.Load(SettingsPath).ContextualBehaviorEnabled);
     }
 
+    [Fact]
+    public void RestTogglesAreIndependentAndDefaultOn()
+    {
+        WriteRaw("{}");
+        var settings = PetSettings.Load(SettingsPath);
+        Assert.True(settings.SitRestEnabled && settings.ProneRestEnabled);
+        settings.SitRestEnabled = false;
+        settings.Save(SettingsPath);
+        var loaded = PetSettings.Load(SettingsPath);
+        Assert.False(loaded.SitRestEnabled);
+        Assert.True(loaded.ProneRestEnabled);
+    }
+
     private void WriteRaw(string content)
     {
         Directory.CreateDirectory(_directory);

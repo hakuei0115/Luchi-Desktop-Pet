@@ -296,6 +296,9 @@ internal sealed class PetStateMachine
     // Idle、Reading、Sad：還要多久進入下一階（依距離上次互動的時間計算）。
     // 不在階梯上時為零。走路期間計時器停止，走完回到 Idle 時重新計算，
     // 所以漫遊不會重置計時。
+    internal TimeSpan TimeUntilReading =>
+        _idleLadder.Remaining(IdleStage.Idle, _clock.SinceLastInteraction) ?? TimeSpan.Zero;
+
     public TimeSpan SleepCountdownRemaining() =>
         ToIdleStage(State) is { } stage
             ? _idleLadder.Remaining(stage, _clock.SinceLastInteraction)

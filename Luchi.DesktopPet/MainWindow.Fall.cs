@@ -34,7 +34,15 @@ public partial class MainWindow
     bool IPetHost.TryStartFall() => TryStartFall();
 
     // 實體座標：以 PerMonitorAwareV2 取得視窗位置與螢幕，離地面太遠就準備掉落。
-    private bool TryStartFall()
+    private bool TryStartFall() => InspectGround(PrepareFall);
+
+    private bool IsOnGround() => InspectGround((bounds, screen) =>
+    {
+        var ground = GroundAreaOf(screen, bounds.Width / ActualWidth);
+        return Math.Abs(bounds.Top - GroundGeometry.GroundTop(bounds, ground)) <= GroundGeometry.LandedTolerance;
+    });
+
+    private bool InspectGround(Func<Drawing.Rectangle, Forms.Screen, bool> inspect)
     {
         if (!IsPetWindowAvailable())
         {
@@ -56,7 +64,7 @@ public partial class MainWindow
             }
 
             var bounds = Drawing.Rectangle.FromLTRB(rect.Left, rect.Top, rect.Right, rect.Bottom);
-            return PrepareFall(bounds, Forms.Screen.FromHandle(window));
+            return inspect(bounds, Forms.Screen.FromHandle(window));
         }
         finally
         {

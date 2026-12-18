@@ -74,6 +74,20 @@ public class PetStateMachineTests
         }
     }
 
+    [Fact]
+    public void RestCanFinishExactlyAtReadingDeadline()
+    {
+        var h = new Harness { SinceLastInteraction = TimeSpan.FromSeconds(54) };
+        h.Go(PetState.Idle);
+        h.Machine.IdleActionTick();
+        Assert.Equal(TimeSpan.FromSeconds(6), h.Machine.TimeUntilReading);
+        h.SinceLastInteraction += TimeSpan.FromSeconds(6);
+        h.Machine.InteractionTimerElapsed();
+        Assert.Equal(TimeSpan.Zero, h.Machine.SleepCountdownRemaining());
+        h.Machine.SleepTimerElapsed();
+        Assert.Equal(PetState.Reading, h.Machine.State);
+    }
+
     private static PetState State(Harness h) => h.Machine.State;
 
     [Fact]
