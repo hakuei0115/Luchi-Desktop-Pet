@@ -1,0 +1,91 @@
+using System.Windows;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+
+namespace Luchi.DesktopPet;
+
+// Source pixels describe anatomy and contact independently of the character's displayed height.
+internal sealed record PoseMetrics(string Asset, int Width, int Height, Point Contact,
+    IReadOnlyList<Point> Head, Rect Decoration)
+{
+    internal const double TargetStandingHeight = 250;
+    internal const double StandingHeadTop = 21;
+    internal static readonly Point StandingFoot = new(580, 1314);
+    internal static readonly double StandingScale = TargetStandingHeight / (StandingFoot.Y - StandingHeadTop);
+    internal static readonly Point CanvasContact = new(140, 270);
+
+    // Polygons trace the skull, bangs and cheeks, excluding trailing hair and hands.
+    internal static readonly PoseMetrics SitRest = new("luchi-sit-rest", 1186, 1327,
+        new(577.5, 1310), [new(304, 599), new(365, 437), new(469, 349), new(583, 319),
+        new(707, 343), new(801, 428), new(873, 599), new(849, 704), new(749, 786),
+        new(593, 815), new(465, 785), new(362, 712)], Rect.Empty);
+
+    internal static readonly PoseMetrics SleepLying = new("luchi-sleep-lying", 1186, 1327,
+        new(567.5, 1310), [new(180, 961), new(237, 803), new(334, 686), new(449, 642),
+        new(547, 645), new(644, 700), new(730, 832), new(776, 963), new(724, 1037),
+        new(618, 1093), new(489, 1128), new(369, 1121), new(273, 1080)], new(750, 755, 62, 57));
+
+    internal Point ToCanvas(Point source) => CanvasContact + (source - Contact) * StandingScale;
+    internal Point ToSource(Point canvas) => Contact + (canvas - CanvasContact) / StandingScale;
+
+    internal bool IsHead(Point point)
+    {
+        bool inside = false;
+        for (int i = 0, j = Head.Count - 1; i < Head.Count; j = i++)
+        {
+            Point a = Head[i], b = Head[j];
+            if ((a.Y > point.Y) != (b.Y > point.Y) &&
+                point.X < (b.X - a.X) * (point.Y - a.Y) / (b.Y - a.Y) + a.X)
+                inside = !inside;
+        }
+        return inside;
+    }
+}
+
+internal sealed class PoseSprite
+{
+    internal PoseSprite(PoseMetrics metrics, BitmapSource bitmap, bool mirror)
+    {
+        Metrics = metrics;
+        _mirror = mirror;
+        var pixels = new FormatConvertedBitmap(bitmap, PixelFormats.Bgra32, null, 0);
+        int width = metrics.Width, height = metrics.Height;
+        var row = new byte[width * 4];
+        _solid = new System.Collections.BitArray(width * height);
+        for (int y = 0; y < height; y++)
+        {
+            pixels.CopyPixels(new Int32Rect(0, y, width, 1), row, row.Length, 0);
+            for (int x = 0; x < width; x++)
+                _solid[y * width + x] = row[4 * x + 3] != 0;
+        }
+        Rect bounds = new(metrics.ToCanvas(new Point()), new Size(width * PoseMetrics.StandingScale,
+            height * PoseMetrics.StandingScale));
+        var canvas = new RectangleGeometry(new Rect(0, 0, 280, 280));
+        Geometry bodyClip = canvas;
+        if (!metrics.Decoration.IsEmpty)
+        {
+            var mark = new RectangleGeometry(new Rect(metrics.ToCanvas(metrics.Decoration.TopLeft),
+                metrics.ToCanvas(metrics.Decoration.BottomRight)));
+            Decoration = PetSpriteFactory.Draw(bitmap, bounds, mark, mirror);
+            bodyClip = new CombinedGeometry(GeometryCombineMode.Exclude, canvas, mark);
+        }
+        Body = PetSpriteFactory.Draw(bitmap, bounds, bodyClip, mirror);
+    }
+
+    private readonly System.Collections.BitArray _solid;
+    private readonly bool _mirror;
+    internal PoseMetrics Metrics { get; }
+    internal ImageSource Body { get; }
+    internal ImageSource? Decoration { get; }
+
+    internal TouchZone? Hit(Point canvas)
+    {
+        if (_mirror)
+            canvas.X = 280 - canvas.X;
+        var p = Metrics.ToSource(canvas);
+        if (p.X < 0 || p.Y < 0 || p.X >= Metrics.Width || p.Y >= Metrics.Height ||
+            Metrics.Decoration.Contains(p) || !_solid[(int)p.Y * Metrics.Width + (int)p.X])
+            return null;
+        return Metrics.IsHead(p) ? TouchZone.Head : TouchZone.Body;
+    }
+}

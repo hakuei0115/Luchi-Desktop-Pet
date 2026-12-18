@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Windows;
 using System.Windows.Media;
 using System.Windows.Threading;
 
@@ -36,8 +35,8 @@ public partial class MainWindow
             $"Assets/luchi-idle-{frameName}.png",
             1186,
             1327,
-            21,
-            new Point(580, 1314));
+            PoseMetrics.StandingHeadTop,
+            PoseMetrics.StandingFoot);
     }
 
     // 只在 Idle 狀態呼叫：從睜眼畫面重新計時。

@@ -107,6 +107,7 @@ public partial class MainWindow : IPetHost
 
     private void ExitState(PetState state)
     {
+        _poses.Cancel();
         _contextLineVisible = false;
         StopAbsencePresentation();
         switch (state)
@@ -353,6 +354,10 @@ public partial class MainWindow : IPetHost
             return;
         }
 
+        _pressedPose = _poses.CurrentPose;
+        if (_pressedPose != null && _pressedPose.Hit(e.GetPosition(PetImage)) == null)
+            return;
+
         e.Handled = true;
 
         StopAbsencePresentation();
@@ -405,17 +410,18 @@ public partial class MainWindow : IPetHost
         bool stayedWithinThreshold =
             !HasReachedDragThreshold(e.GetPosition(this));
 
-        bool releasedInsideImage =
-            new Rect(PetImage.RenderSize)
-                .Contains(e.GetPosition(PetImage));
+        Point released = e.GetPosition(PetImage);
+        TouchZone? zone = _pressedPose != null
+            ? _pressedPose.Hit(released)
+            : new Rect(PetImage.RenderSize).Contains(released)
+                ? PetTouch.Classify(released.Y, PetImage.RenderSize.Height)
+                : null;
 
         EndPress();
 
-        if (stayedWithinThreshold && releasedInsideImage)
+        if (stayedWithinThreshold && zone.HasValue)
         {
-            _machine.Clicked(PetTouch.Classify(
-                e.GetPosition(PetImage).Y,
-                PetImage.RenderSize.Height));
+            _machine.Clicked(zone.Value);
         }
         else
         {

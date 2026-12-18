@@ -10,6 +10,8 @@ namespace Luchi.DesktopPet
 {
     public partial class MainWindow : Window
     {
+        private readonly PosePresenter _poses;
+        private PoseSprite? _pressedPose;
         private Point _pressStartPosition;
         private readonly ImageSource _idleSprite;
         private readonly ImageSource _happySprite;
@@ -28,6 +30,7 @@ namespace Luchi.DesktopPet
         public MainWindow()
         {
             InitializeComponent();
+            _poses = new PosePresenter(this, PetImage);
             ApplySize(keepFootPosition: false);
             PlaceAtStartupPosition();
 
@@ -243,6 +246,7 @@ namespace Luchi.DesktopPet
         private void EndPress()
         {
             _isPressPending = false;
+            _pressedPose = null;
 
             if (PetImage.IsMouseCaptured)
             {
@@ -310,6 +314,7 @@ namespace Luchi.DesktopPet
         private void Window_Closed(object? sender, EventArgs e)
         {
             TransitionTo(PetState.Suspended);
+            _poses.Dispose();
 
             _interactionTimer.Stop();
             _interactionTimer.Tick -= InteractionTimer_Tick;

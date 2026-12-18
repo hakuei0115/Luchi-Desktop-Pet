@@ -1,0 +1,148 @@
+using System.Runtime.ExceptionServices;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using Luchi.DesktopPet;
+
+namespace Luchi.DesktopPet.Tests;
+
+public class PosePresenterTests
+{
+    private static void OnSta(Action test)
+    {
+        ExceptionDispatchInfo? failure = null;
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(typeof(Application).TypeHandle);
+                test();
+            }
+            catch (Exception e) { failure = ExceptionDispatchInfo.Capture(e); }
+        });
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        thread.Join();
+        failure?.Throw();
+    }
+
+    [Theory]
+    [InlineData(false, false, 0.75, 1)]
+    [InlineData(false, true, 2, 1.5)]
+    [InlineData(true, false, 1, 2)]
+    [InlineData(true, true, 1.25, 1.5)]
+    public void MapsContactAndAnatomy(bool lying, bool mirror, double size, double dpi) => OnSta(() =>
+    {
+        var metrics = lying ? PoseMetrics.SleepLying : PoseMetrics.SitRest;
+        var sprite = PetSpriteFactory.CreatePose(metrics, mirror);
+        Assert.Equal(new Point(140, 270), metrics.ToCanvas(new Point(lying ? 567.5 : 577.5, 1310)));
+        Assert.Equal(250, (metrics.ToCanvas(new Point(0, 1293)) - metrics.ToCanvas(new Point())).Y, 9);
+
+        // WPF's GetPosition(image) inverts the visual's screen offset and layout/DPI scale.
+        Matrix localToScreen = new(size * dpi, 0, 0, size * dpi, -1300, 70);
+        TouchZone? Sample(int x, int y)
+        {
+            Point local = metrics.ToCanvas(new Point(x + 0.5, y + 0.5));
+            if (mirror) local.X = 280 - local.X;
+            var physical = localToScreen.Transform(local);
+            var inverse = localToScreen;
+            inverse.Invert();
+            return sprite.Hit(inverse.Transform(physical));
+        }
+        Assert.Equal(TouchZone.Head, lying ? Sample(480, 970) : Sample(580, 560));
+        Assert.Equal(TouchZone.Body, lying ? Sample(895, 1025) : Sample(600, 1100));
+        Assert.Null(Sample(15, 15));
+        Assert.Null(lying ? Sample(740, 720) : Sample(300, 750));
+        if (lying) Assert.Null(Sample(780, 769)); // Visible Z belongs to the decoration HWND.
+    });
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void RenderedSilhouetteMatchesInputAtEverySizeAndDpi(bool lying) => OnSta(() =>
+    {
+        var metrics = lying ? PoseMetrics.SleepLying : PoseMetrics.SitRest;
+        var sprite = PetSpriteFactory.CreatePose(metrics);
+        foreach (double size in Enum.GetValues<PetSize>().Select(PetSizing.Factor))
+        foreach (double dpi in new[] { 96d, 144d, 192d })
+        {
+            var drawing = new DrawingVisual();
+            using (var context = drawing.RenderOpen())
+                context.DrawImage(sprite.Body, new Rect(0, 0, 280 * size, 280 * size));
+            double pixelsPerUnit = size * dpi / 96;
+            int width = (int)Math.Ceiling(280 * pixelsPerUnit);
+            var target = new System.Windows.Media.Imaging.RenderTargetBitmap(width, width, dpi, dpi, PixelFormats.Pbgra32);
+            target.Render(drawing);
+            void CheckPixel(int x, int y, bool visible)
+            {
+                var point = metrics.ToCanvas(new Point(x, y));
+                var pixel = new Int32Rect((int)(point.X * pixelsPerUnit), (int)(point.Y * pixelsPerUnit), 1, 1);
+                var color = new byte[4];
+                target.CopyPixels(pixel, color, 4, 0);
+                Assert.Equal(visible, color[3] != 0);
+                Assert.Equal(visible, sprite.Hit(point).HasValue);
+            }
+            if (lying)
+            {
+                CheckPixel(480, 970, true);
+                CheckPixel(895, 1025, true);
+                CheckPixel(780, 769, false);
+            }
+            else
+            {
+                CheckPixel(580, 560, true);
+                CheckPixel(600, 1100, true);
+                CheckPixel(300, 750, false);
+            }
+        }
+    });
+
+    [Fact]
+    public void FadeKeepsOneDeadlineAndCancelsOnReplacement() => OnSta(() =>
+    {
+        var image = new Image();
+        var owner = new Window();
+        using var presenter = new PosePresenter(owner, image);
+        var start = presenter.Load(PoseMetrics.SleepLying);
+        var middle = presenter.Load(PoseMetrics.SitRest);
+        var end = new DrawingImage();
+        var fade = TimeSpan.FromMilliseconds(120);
+        image.Source = start;
+        PoseStep[] steps = [new(middle, fade, TimeSpan.FromMilliseconds(160)), new(end, fade, TimeSpan.Zero)];
+        presenter.Transition(steps);
+        presenter.Advance(TimeSpan.FromMilliseconds(59));
+        Assert.Equal(PoseMetrics.SleepLying, presenter.CurrentPose?.Metrics);
+        foreach (int ms in new[] { 60, 120, 279, 280, 339 })
+        {
+            presenter.Advance(TimeSpan.FromMilliseconds(ms));
+            Assert.Equal(PoseMetrics.SitRest, presenter.CurrentPose?.Metrics);
+        }
+        presenter.Advance(TimeSpan.FromMilliseconds(340));
+        var layers = (DrawingGroup)((DrawingImage)image.Source).Drawing;
+        Assert.InRange(((DrawingGroup)layers.Children[0]).Opacity, 0.16, 0.17);
+        Assert.InRange(((DrawingGroup)layers.Children[1]).Opacity, 0.16, 0.17);
+        presenter.Advance(TimeSpan.FromMilliseconds(400));
+        Assert.Same(end, image.Source);
+        image.Source = start;
+        presenter.Transition(steps);
+        presenter.Advance(TimeSpan.FromMilliseconds(65));
+        presenter.Cancel();
+        presenter.Advance(TimeSpan.FromSeconds(8));
+        Assert.Same(middle, image.Source);
+        presenter.Transition(steps);
+        image.Source = start;
+        presenter.Advance(TimeSpan.FromSeconds(8));
+        Assert.Same(start, image.Source);
+        presenter.Transition(steps);
+        presenter.Advance(TimeSpan.FromMilliseconds(61));
+        var interrupted = image.Source;
+        presenter.Transition(new PoseStep(end, fade, TimeSpan.Zero));
+        var blend = (DrawingGroup)((DrawingImage)image.Source).Drawing;
+        var firstLayer = (DrawingGroup)blend.Children[0];
+        Assert.Same(interrupted, ((ImageDrawing)firstLayer.Children[0]).ImageSource);
+        Assert.Equal(PoseMetrics.SitRest, presenter.CurrentPose?.Metrics);
+        presenter.Advance(fade);
+        Assert.Same(end, image.Source);
+        owner.Close();
+    });
+}
