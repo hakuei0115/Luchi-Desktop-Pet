@@ -1,4 +1,4 @@
-using System.Runtime.ExceptionServices;
+using static Luchi.DesktopPet.Tests.WpfTest;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -8,24 +8,6 @@ namespace Luchi.DesktopPet.Tests;
 
 public class PosePresenterTests
 {
-    private static void OnSta(Action test)
-    {
-        ExceptionDispatchInfo? failure = null;
-        var thread = new Thread(() =>
-        {
-            try
-            {
-                System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(typeof(Application).TypeHandle);
-                test();
-            }
-            catch (Exception e) { failure = ExceptionDispatchInfo.Capture(e); }
-        });
-        thread.SetApartmentState(ApartmentState.STA);
-        thread.Start();
-        thread.Join();
-        failure?.Throw();
-    }
-
     [Theory]
     [InlineData(false, false, 0.75, 1)]
     [InlineData(false, true, 2, 1.5)]

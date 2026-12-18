@@ -63,7 +63,10 @@ public partial class MainWindow
     {
         _poses.FadesEnabled = EffectsActive;
         if (!EffectsActive)
+        {
             ResetPetScale();
+            _bubbles.Settle();
+        }
         RefreshBreathing();
     }
 

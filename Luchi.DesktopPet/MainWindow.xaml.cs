@@ -11,6 +11,7 @@ namespace Luchi.DesktopPet
     public partial class MainWindow : Window
     {
         private readonly PosePresenter _poses;
+        private readonly BubblePresenter _bubbles;
         private PoseSprite? _pressedPose;
         private Point _pressStartPosition;
         private readonly ImageSource _idleSprite;
@@ -31,6 +32,7 @@ namespace Luchi.DesktopPet
         {
             InitializeComponent();
             _poses = new PosePresenter(this, PetImage);
+            _bubbles = new BubblePresenter(SpeechBubble, BubbleText);
             ApplySize(keepFootPosition: false);
             PlaceAtStartupPosition();
 

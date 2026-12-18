@@ -21,6 +21,7 @@
 
         <Border x:Name="SpeechBubble"
                 Grid.Row="0"
+                RenderTransformOrigin="0.5,1"
                 Margin="10,4,10,8"
                 Padding="12,8"
                 Background="#FFFDF8"

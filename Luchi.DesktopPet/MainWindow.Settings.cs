@@ -79,7 +79,7 @@ public partial class MainWindow
         if (!_contextLineVisible)
             return;
         _contextLineVisible = false;
-        HideSpeechBubble();
+        HideSpeechBubble(immediate: true);
         if (_machine.Interaction == InteractionKind.ReturnGreeting && _state == PetState.Interacting)
             _machine.InteractionTimerElapsed();
     }
@@ -110,10 +110,13 @@ public partial class MainWindow
     {
         _settings.ChatterFrequency = frequency;
         if (frequency == ChatterFrequency.Off)
+        {
             CancelContextLine();
-        if (frequency == ChatterFrequency.Off && (CurrentActionDialogue.HasValue || _dreaming ||
-            (_state == PetState.Interacting && _machine.Interaction == InteractionKind.Seeking)))
-            HideSpeechBubble();
+            if (CurrentActionDialogue.HasValue || _dreaming ||
+                (_state == PetState.Interacting && _machine.Interaction == InteractionKind.Seeking))
+                HideSpeechBubble(immediate: true);
+            _bubbles.FinishHiding();
+        }
         _settings.Save();
         ScheduleChatter();
     }

@@ -337,16 +337,9 @@ public partial class MainWindow : IPetHost
         }
     }
 
-    private void ShowSpeechBubble(string text)
-    {
-        BubbleText.Text = text;
-        SpeechBubble.Visibility = Visibility.Visible;
-    }
+    private void ShowSpeechBubble(string text) => _bubbles.Show(text, EffectsActive);
 
-    private void HideSpeechBubble()
-    {
-        SpeechBubble.Visibility = Visibility.Hidden;
-    }
+    private void HideSpeechBubble(bool immediate = false) => _bubbles.Hide(!immediate && EffectsActive);
 
     // 以下為滑鼠事件。按下到判定點擊或拖曳之間，沿用 _isPressPending 暫停漫遊。
 

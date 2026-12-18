@@ -9,6 +9,10 @@ internal static class MotionSettings
     internal static readonly TimeSpan PoseFade = TimeSpan.FromMilliseconds(100);
     internal const double HeadShiftDip = 30;
     internal const double LowPoseFadeSpan = 0.62;
+    internal const double BubbleStart = 0.96, BubblePeak = 1.02;
+    internal static readonly TimeSpan BubbleRise = TimeSpan.FromMilliseconds(95);
+    internal static readonly TimeSpan BubbleSettle = TimeSpan.FromMilliseconds(150);
+    internal static readonly TimeSpan BubbleFade = TimeSpan.FromMilliseconds(90);
 }
 
 internal static class MotionPolicy
