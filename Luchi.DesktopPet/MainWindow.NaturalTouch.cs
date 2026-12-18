@@ -48,6 +48,7 @@ public partial class MainWindow
 
     private void ScheduleAbsence()
     {
+        if (_dreaming) return;
         _absenceTimer.Stop();
         if (!_machine.NaturalTouch || _isPressPending || !IsPetWindowAvailable() ||
             _state is not (PetState.Idle or PetState.Sleeping))
@@ -65,7 +66,6 @@ public partial class MainWindow
         if (_dreaming)
         {
             _dreaming = false;
-            PetImage.Source = _sleepySprite;
             HideSpeechBubble();
         }
     }
@@ -95,9 +95,9 @@ public partial class MainWindow
         }
         if (_state == PetState.Sleeping)
         {
-            // A dream borrows only the image and bubble. Sleep, feeding and wake-up keep their rules.
+            if (_settings.ChatterFrequency == ChatterFrequency.Off) return;
             _dreaming = true;
-            ShowSeeking();
+            ShowSpeechBubble(_dialogue.Pick(DialogueKind.Seeking));
             _absenceTimer.Interval = SeekDuration;
             _absenceTimer.Start();
         }

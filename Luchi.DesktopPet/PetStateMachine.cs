@@ -130,6 +130,10 @@ internal sealed class PetStateMachine
         _naturalClicks.Reset();
     }
 
+    private long _sleepStarted;
+    internal (SleepPhase Phase, TimeSpan? Remaining) SleepPresentation(bool enabled) =>
+        SleepPhases.At(_clock.TickCountMilliseconds - _sleepStarted, enabled);
+
     public PetState State { get; private set; } = PetState.Suspended;
 
     public InteractionKind Interaction { get; private set; }
@@ -161,6 +165,8 @@ internal sealed class PetStateMachine
         }
 
         _host.ExitState(State);
+        if (next == PetState.Sleeping && State != PetState.Sleeping)
+            _sleepStarted = _clock.TickCountMilliseconds;
         State = next;
         _host.EnterState(next, interaction);
     }

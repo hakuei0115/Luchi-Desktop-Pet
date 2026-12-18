@@ -50,6 +50,7 @@ public partial class MainWindow : IPetHost
                 window: TimeSpan.FromSeconds(3)),
             new HourlyWavePolicy(DateTime.Now));
 
+        _sleepPhaseTimer.Tick += (_, _) => UpdateSleepPhase();
         InitializeIdleActions();
         InitializeGaze();
         InitializeCare();
@@ -147,8 +148,11 @@ public partial class MainWindow : IPetHost
                 ExitFalling();
                 break;
 
-            case PetState.Dragging:
             case PetState.Sleeping:
+                _sleepPhaseTimer.Stop();
+                break;
+
+            case PetState.Dragging:
             case PetState.Suspended:
                 break;
         }
@@ -191,7 +195,7 @@ public partial class MainWindow : IPetHost
                 break;
 
             case PetState.Sleeping:
-                PetImage.Source = _sleepySprite;
+                UpdateSleepPhase();
                 ResetPetScale();
                 break;
 
@@ -282,8 +286,7 @@ public partial class MainWindow : IPetHost
                 break;
 
             case InteractionKind.WakeUp:
-                PetImage.Source = _drowsySprite;
-                PlayClickAnimation();
+                PlayWakePose();
                 ShowContextLine(DialogueKind.WakeUp, _machine.ReturningInteraction);
                 _interactionTimer.Interval = ClickReactionDuration;
                 break;

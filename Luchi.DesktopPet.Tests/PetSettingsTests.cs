@@ -75,6 +75,17 @@ public sealed class PetSettingsTests : IDisposable
         Assert.False(PetSettings.Load(SettingsPath).DraggedPoseEnabled);
     }
 
+    [Fact]
+    public void StagedSleepDefaultsOnAndPersistsOff()
+    {
+        WriteRaw("{}");
+        var settings = PetSettings.Load(SettingsPath);
+        Assert.True(settings.StagedSleepEnabled);
+        settings.StagedSleepEnabled = false;
+        settings.Save(SettingsPath);
+        Assert.False(PetSettings.Load(SettingsPath).StagedSleepEnabled);
+    }
+
     private void WriteRaw(string content)
     {
         Directory.CreateDirectory(_directory);

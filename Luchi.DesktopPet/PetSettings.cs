@@ -42,6 +42,8 @@ internal sealed class PetSettings
 
     public bool DraggedPoseEnabled { get; set; } = true;
 
+    public bool StagedSleepEnabled { get; set; } = true;
+
     public bool GazeTrackingEnabled { get; set; } = true;
 
     public bool NaturalTouchEnabled { get; set; } = true;

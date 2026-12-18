@@ -57,11 +57,23 @@ public class PosePresenterTests
     });
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void RenderedSilhouetteMatchesInputAtEverySizeAndDpi(bool lying) => OnSta(() =>
+    [InlineData("sit-rest", 580, 560, 600, 1100, 300, 750)]
+    [InlineData("prone-rest", 480, 970, 1015, 765, 100, 200)]
+    [InlineData("dragged", 590, 330, 590, 750, 631, 1310)]
+    [InlineData("sleepy-sit", 590, 630, 590, 1020, 855, 432)]
+    [InlineData("sleep-lying", 480, 970, 895, 1025, 780, 769)]
+    public void RenderedSilhouetteMatchesInputAtEverySizeAndDpi(string pose, int headX, int headY,
+        int bodyX, int bodyY, int emptyX, int emptyY) => OnSta(() =>
     {
-        var metrics = lying ? PoseMetrics.SleepLying : PoseMetrics.SitRest;
+        var metrics = pose switch
+        {
+            "sit-rest" => PoseMetrics.SitRest,
+            "prone-rest" => PoseMetrics.ProneRest,
+            "dragged" => PoseMetrics.Dragged,
+            "sleepy-sit" => PoseMetrics.SleepySit,
+            "sleep-lying" => PoseMetrics.SleepLying,
+            _ => throw new ArgumentOutOfRangeException(nameof(pose))
+        };
         var sprite = PetSpriteFactory.CreatePose(metrics);
         foreach (double size in Enum.GetValues<PetSize>().Select(PetSizing.Factor))
         foreach (double dpi in new[] { 96d, 144d, 192d })
@@ -82,19 +94,32 @@ public class PosePresenterTests
                 Assert.Equal(visible, color[3] != 0);
                 Assert.Equal(visible, sprite.Hit(point).HasValue);
             }
-            if (lying)
-            {
-                CheckPixel(480, 970, true);
-                CheckPixel(895, 1025, true);
-                CheckPixel(780, 769, false);
-            }
-            else
-            {
-                CheckPixel(580, 560, true);
-                CheckPixel(600, 1100, true);
-                CheckPixel(300, 750, false);
-            }
+            CheckPixel(headX, headY, true);
+            CheckPixel(bodyX, bodyY, true);
+            CheckPixel(emptyX, emptyY, false);
         }
+    });
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void ProneAndSleepySitHaveDistinctHeadAndBody(bool sitting, bool mirrored) => OnSta(() =>
+    {
+        var metrics = sitting ? PoseMetrics.SleepySit : PoseMetrics.ProneRest;
+        var sprite = PetSpriteFactory.CreatePose(metrics, mirrored);
+        TouchZone? Hit(double x, double y)
+        {
+            var point = metrics.ToCanvas(new Point(x, y));
+            if (mirrored) point.X = 280 - point.X;
+            return sprite.Hit(point);
+        }
+        Assert.Equal(TouchZone.Head, sitting ? Hit(590, 630) : Hit(480, 970));
+        Assert.Equal(TouchZone.Body, sitting ? Hit(590, 1020) : Hit(1015, 765));
+        Assert.Null(Hit(15, 15));
+        if (sitting) Assert.Null(Hit(857, 432));
+        Assert.Equal(new Point(140, 270), metrics.ToCanvas(new Point(sitting ? 585 : 583.5, 1310)));
     });
 
     [Fact]

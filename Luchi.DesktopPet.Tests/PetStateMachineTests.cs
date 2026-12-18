@@ -88,6 +88,29 @@ public class PetStateMachineTests
         Assert.Equal(PetState.Reading, h.Machine.State);
     }
 
+    [Fact]
+    public void SleepPhasesFollowEntryClockAcrossTogglesAndRestartAfterInterruption()
+    {
+        var h = new Harness { TickCountMilliseconds = 12345 };
+        h.Go(PetState.Sleeping);
+        foreach (var (elapsed, phase, remaining) in new (int, SleepPhase, int?)[]
+        {
+            (0, SleepPhase.Standing, 8000), (7999, SleepPhase.Standing, 1),
+            (8000, SleepPhase.Sitting, 22000), (29999, SleepPhase.Sitting, 1),
+            (30000, SleepPhase.Lying, null)
+        })
+        {
+            h.TickCountMilliseconds = 12345 + elapsed;
+            Assert.Equal((SleepPhase.Standing, (TimeSpan?)null), h.Machine.SleepPresentation(false));
+            var result = h.Machine.SleepPresentation(true);
+            Assert.Equal(phase, result.Phase);
+            Assert.Equal(remaining, result.Remaining?.TotalMilliseconds);
+        }
+        h.Machine.DragStarted();
+        h.Go(PetState.Sleeping);
+        Assert.Equal((SleepPhase.Standing, TimeSpan.FromSeconds(8)), h.Machine.SleepPresentation(true));
+    }
+
     private static PetState State(Harness h) => h.Machine.State;
 
     [Fact]
