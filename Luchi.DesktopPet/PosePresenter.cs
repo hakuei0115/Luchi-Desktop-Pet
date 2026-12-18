@@ -26,6 +26,22 @@ internal sealed class PosePresenter : IDisposable
     private DrawingGroup? _before, _after, _markBefore, _markAfter;
     private int _index = -1;
     private ImageSource? _lastSource;
+    private bool _fadesEnabled = true;
+    private bool _discrete;
+
+    internal bool FadesEnabled
+    {
+        get => _fadesEnabled;
+        set
+        {
+            _fadesEnabled = value;
+            if (!value && !_discrete && _steps.Length > 0)
+            {
+                _discrete = true;
+                Advance(_clock.Elapsed);
+            }
+        }
+    }
 
     internal PosePresenter(Window owner, Image image)
     {
@@ -75,6 +91,8 @@ internal sealed class PosePresenter : IDisposable
         _initialHitSource = hitSource;
         _initialDecoration = mark;
         _steps = steps.ToArray();
+        _discrete = !_fadesEnabled;
+        _timer.Interval = TimeSpan.FromMilliseconds(16);
         _clock.Restart();
         Advance(TimeSpan.Zero);
         _timer.Start();
@@ -93,6 +111,16 @@ internal sealed class PosePresenter : IDisposable
             if (elapsed < step.Duration + step.Hold)
             {
                 double progress = Math.Clamp(elapsed / step.Duration, 0, 1);
+                _dominant = progress >= 0.5 ? step.Target : i == 0 ? _initialHitSource : from;
+                if (_discrete)
+                {
+                    // 起身仍在相同時點換成坐姿及站姿，僅排程下一個換圖或結束點。
+                    Write(_dominant!);
+                    _decoration.Show(Pose(_dominant)?.Decoration);
+                    var boundary = progress < 0.5 ? step.Duration / 2 : step.Duration + step.Hold;
+                    _timer.Interval = TimeSpan.FromMilliseconds(Math.Max(1, (boundary - elapsed).TotalMilliseconds));
+                    return;
+                }
                 if (_index != i)
                 {
                     _index = i;
@@ -111,7 +139,6 @@ internal sealed class PosePresenter : IDisposable
                 _after!.Opacity = incoming;
                 if (_markBefore != null) _markBefore.Opacity = outgoing;
                 if (_markAfter != null) _markAfter.Opacity = incoming;
-                _dominant = progress >= 0.5 ? step.Target : i == 0 ? _initialHitSource : from;
                 return;
             }
             elapsed -= step.Duration + step.Hold;

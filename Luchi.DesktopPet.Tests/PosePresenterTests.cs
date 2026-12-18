@@ -143,6 +143,29 @@ public class PosePresenterTests
         Assert.Null(sprite.Hit(new Point(140, 270)));
     });
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void WithoutFadesWakeKeepsTheSameFrameDeadlines(bool disabledAtStart) => OnSta(() =>
+    {
+        var owner = new Window();
+        var image = new Image();
+        using var presenter = new PosePresenter(owner, image);
+        var start = image.Source = new DrawingImage();
+        var sit = new DrawingImage();
+        var stand = new DrawingImage();
+        presenter.FadesEnabled = !disabledAtStart;
+        presenter.Transition(new PoseStep(sit, SleepPhases.WakeFade, SleepPhases.WakeHold),
+            new PoseStep(stand, SleepPhases.WakeFade, TimeSpan.Zero));
+        presenter.FadesEnabled = false;
+        foreach (int ms in new[] { 0, 59, 60, 120, 279, 280, 339, 340, 400 })
+        {
+            presenter.Advance(TimeSpan.FromMilliseconds(ms));
+            Assert.Same(ms < 60 ? start : ms < 340 ? sit : stand, image.Source);
+        }
+        owner.Close();
+    });
+
     [Fact]
     public void FadeKeepsOneDeadlineAndCancelsOnReplacement() => OnSta(() =>
     {

@@ -54,11 +54,10 @@
                Cursor="Hand">
 
             <Image.RenderTransform>
-                <ScaleTransform x:Name="PetScale"
-                                ScaleX="1"
-                                ScaleY="1"
-                                CenterX="140"
-                                CenterY="270" />
+                <TransformGroup>
+                    <ScaleTransform x:Name="BreathScale" CenterX="140" CenterY="270" />
+                    <ScaleTransform x:Name="PetScale" CenterX="140" CenterY="270" />
+                </TransformGroup>
             </Image.RenderTransform>
 
             <Image.ContextMenu>

@@ -36,6 +36,8 @@ internal sealed class PetSettings
         Converters = { new JsonStringEnumConverter() }
     };
 
+    public bool AnimationEffectsEnabled { get; set; } = true;
+
     public bool StargazeEnabled { get; set; } = true;
 
     public bool HugChickEnabled { get; set; } = true;

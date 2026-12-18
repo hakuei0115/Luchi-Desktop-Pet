@@ -1,0 +1,25 @@
+namespace Luchi.DesktopPet;
+
+internal static class MotionSettings
+{
+    internal const double BreathDepth = 0.008;
+    internal const int BreathFramesPerSecond = 12;
+    internal static readonly TimeSpan BreathPeriod = TimeSpan.FromSeconds(4);
+    internal static readonly TimeSpan SleepPeriod = TimeSpan.FromSeconds(6);
+}
+
+internal static class MotionPolicy
+{
+    internal static bool IsActive(bool enabled, bool visible, bool locked, bool fullscreen) =>
+        enabled && visible && !locked && !fullscreen;
+
+    internal static TimeSpan? Breathing(PetState state, InteractionKind interaction, bool resting) =>
+        state switch
+        {
+            PetState.Sleeping => MotionSettings.SleepPeriod,
+            PetState.Idle or PetState.Reading => MotionSettings.BreathPeriod,
+            PetState.Interacting when interaction == InteractionKind.IdleAction && resting
+                => MotionSettings.BreathPeriod,
+            _ => null
+        };
+}

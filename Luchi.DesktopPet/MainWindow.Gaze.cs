@@ -42,6 +42,7 @@ public partial class MainWindow
                 StopGaze();
             else if (_state == PetState.Idle)
                 StartGaze();
+            SyncMotionAvailability();
         });
     }
 

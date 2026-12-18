@@ -19,6 +19,20 @@ public sealed class PetSettingsTests : IDisposable
     }
 
     [Fact]
+    public void AnimationEffectsDefaultOnAndPersistOffWithoutChangingOtherSettings()
+    {
+        WriteRaw("{\"GazeTrackingEnabled\":false}");
+        var settings = PetSettings.Load(SettingsPath);
+        Assert.True(settings.AnimationEffectsEnabled);
+        settings.AnimationEffectsEnabled = false;
+        settings.Save(SettingsPath);
+        var loaded = PetSettings.Load(SettingsPath);
+        Assert.False(loaded.AnimationEffectsEnabled);
+        Assert.False(loaded.GazeTrackingEnabled);
+        Assert.True(loaded.StagedSleepEnabled);
+    }
+
+    [Fact]
     public void StargazeAndHugChickPersistIndependently()
     {
         WriteRaw("{\"HugChickEnabled\":false}");

@@ -233,6 +233,7 @@ public partial class MainWindow
             };
         }
 
+        AddToggle(SettingsMenuItem, "動畫效果", () => _settings.AnimationEffectsEnabled, SetAnimationEffectsEnabled);
         AddToggle(SettingsMenuItem, "抱雞噗噗", () => _settings.HugChickEnabled, enabled => SetRestEnabled(PoseMetrics.HugChick, enabled));
         AddToggle(SettingsMenuItem, "看星星", () => _settings.StargazeEnabled, enabled => SetRestEnabled(PoseMetrics.Stargaze, enabled));
         AddToggle(SettingsMenuItem, "坐下休息", () => _settings.SitRestEnabled, enabled => SetRestEnabled(PoseMetrics.SitRest, enabled));
@@ -372,6 +373,7 @@ public partial class MainWindow
             };
         }
 
+        AddToggle(settingsItem, "動畫效果", () => _settings.AnimationEffectsEnabled, SetAnimationEffectsEnabled);
         AddToggle(settingsItem, "抱雞噗噗", () => _settings.HugChickEnabled, enabled => SetRestEnabled(PoseMetrics.HugChick, enabled));
         AddToggle(settingsItem, "看星星", () => _settings.StargazeEnabled, enabled => SetRestEnabled(PoseMetrics.Stargaze, enabled));
         AddToggle(settingsItem, "坐下休息", () => _settings.SitRestEnabled, enabled => SetRestEnabled(PoseMetrics.SitRest, enabled));

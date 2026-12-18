@@ -108,6 +108,7 @@ public partial class MainWindow : IPetHost
 
     private void ExitState(PetState state)
     {
+        StopBreathing();
         _poses.Cancel();
         _contextLineVisible = false;
         StopAbsencePresentation();
@@ -220,6 +221,7 @@ public partial class MainWindow : IPetHost
                 ResetPetScale();
                 break;
         }
+        RefreshMotion();
         ScheduleAbsence();
     }
 
@@ -367,6 +369,7 @@ public partial class MainWindow : IPetHost
         _greetAfterDrag = false;
         _pressStartPosition = e.GetPosition(this);
         _machine.PressStarted(PetImage.CaptureMouse());
+        RefreshBreathing();
         if (_isPressPending && _state == PetState.Idle)
             StopGaze();
         else if (!_isPressPending)

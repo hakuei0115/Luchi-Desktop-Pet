@@ -97,6 +97,7 @@ namespace Luchi.DesktopPet
             InitializeSettingsMenu();
             InitializeRoaming();
             InitializePetState();
+            InitializeMotion();
             InitializeCareMenu();
 
             _trayMenu = CreateTrayMenu();
@@ -247,6 +248,7 @@ namespace Luchi.DesktopPet
         {
             _isPressPending = false;
             _pressedPose = null;
+            RefreshBreathing();
 
             if (PetImage.IsMouseCaptured)
             {
@@ -258,6 +260,8 @@ namespace Luchi.DesktopPet
         {
             // 連續點擊時，先取消舊動畫並恢復原始大小。
             ResetPetScale();
+            if (!EffectsActive)
+                return;
 
             var animation = new DoubleAnimation
             {
@@ -314,6 +318,7 @@ namespace Luchi.DesktopPet
         private void Window_Closed(object? sender, EventArgs e)
         {
             TransitionTo(PetState.Suspended);
+            _foreground.Dispose();
             _poses.Dispose();
 
             _interactionTimer.Stop();

@@ -107,6 +107,10 @@ public partial class MainWindow
         HideSpeechBubble();
         ResetPetScale();
         PetImage.Source = _surprisedSprite;
+        // 落地狀態有自己的期限，關閉擠壓效果不會提早回到待機。
+        _interactionTimer.Interval = LandingDuration;
+        if (!EffectsActive)
+            return;
 
         static DoubleAnimationUsingKeyFrames Keys(double squash, double overshoot) => new()
         {
@@ -122,7 +126,6 @@ public partial class MainWindow
 
         PetScale.BeginAnimation(ScaleTransform.ScaleYProperty, Keys(0.84, 1.03));
         PetScale.BeginAnimation(ScaleTransform.ScaleXProperty, Keys(1.08, 0.99));
-        _interactionTimer.Interval = LandingDuration;
     }
 
     private void ExitFalling()
