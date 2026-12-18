@@ -81,7 +81,12 @@ internal sealed class ClickReactionPolicy
         if (angry || (!rapid && now < _nextReaction))
             return ClickReaction.Suppressed;
         _nextReaction = now + ReactionCooldownMs;
-        return rapid ? ClickReaction.Angry : ClickReaction.Click;
+        if (rapid)
+        {
+            _recentClicks.Clear();
+            return ClickReaction.Angry;
+        }
+        return ClickReaction.Click;
     }
 
     public void Reset()

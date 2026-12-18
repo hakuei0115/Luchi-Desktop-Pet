@@ -100,6 +100,31 @@ public class PetStateMachineTests
     }
 
     [Fact]
+    public void NaturalTouchConsumesOnlyTheClicksThatTriggeredAnger()
+    {
+        var h = new Harness();
+        h.Go(PetState.Idle);
+        h.Machine.SetNaturalTouch(true);
+        h.ClickAt(0);
+        h.ClickAt(100);
+        h.ClickAt(200);
+        h.ClickAt(300);
+        Assert.Equal(InteractionKind.Angry, h.Machine.Interaction);
+
+        // 三秒反應結束時，原來四下仍全部落在五秒窗口內。
+        h.TickCountMilliseconds = 3300;
+        h.Machine.InteractionTimerElapsed();
+        h.ClickAt(3301);
+        Assert.Equal(InteractionKind.Click, h.Machine.Interaction);
+        h.Log.Clear();
+        h.ClickAt(3400);
+        h.ClickAt(3500);
+        Assert.Empty(h.Log);
+        h.ClickAt(3600);
+        Assert.Equal(InteractionKind.Angry, h.Machine.Interaction);
+    }
+
+    [Fact]
     public void AbsenceSpansSleepAndRestoreWithoutWakingPet()
     {
         var h = new Harness();
