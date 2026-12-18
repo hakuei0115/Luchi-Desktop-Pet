@@ -23,6 +23,10 @@ internal static class MotionSettings
     internal const int ParticleFramesPerSecond = 24;
     internal const double SleepRise = 8;
     internal const int SleepDriftMs = 3000;
+    internal const double StepCompression = 0.004, StepRebound = 0.001;
+    internal const int StepDownMs = 40, StepUpMs = 85, StepEndMs = 120;
+    internal const double TurnCompression = 0.02;
+    internal const int TurnInMs = 75, TurnEndMs = 180;
 }
 
 internal static class MotionPolicy

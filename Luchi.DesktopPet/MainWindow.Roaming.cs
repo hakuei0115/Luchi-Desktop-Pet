@@ -98,6 +98,7 @@ public partial class MainWindow
                 _walkPauseStarted = Stopwatch.GetTimestamp();
                 _walkPauseDuration = TurnPause;
                 _roamingClock.Stop();
+                WalkMotion.Turn(StepScale, EffectsActive);
             }
             else
             {

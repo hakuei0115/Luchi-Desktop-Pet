@@ -57,6 +57,7 @@
             <Image.RenderTransform>
                 <TransformGroup>
                     <ScaleTransform x:Name="BreathScale" CenterX="140" CenterY="270" />
+                    <ScaleTransform x:Name="StepScale" CenterX="140" CenterY="270" />
                     <ScaleTransform x:Name="PetScale" CenterX="140" CenterY="270" />
                     <RotateTransform x:Name="PetRotation" />
                 </TransformGroup>

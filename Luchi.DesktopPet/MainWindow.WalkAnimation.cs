@@ -68,6 +68,7 @@ public partial class MainWindow
     private void StartWalkAnimation(bool movingRight)
     {
         PauseIdleBlink();
+        WalkMotion.Reset(StepScale);
         _lastWalkFacingRight = movingRight;
         _activeWalkFrames = movingRight ? _walkFramesRight : _walkFramesLeft;
         _isWalking = true;
@@ -79,6 +80,7 @@ public partial class MainWindow
     private void StopWalkAnimation(bool restoreImage = true)
     {
         _walkTimer.Stop();
+        WalkMotion.Reset(StepScale);
 
         if (_isWalking)
         {
@@ -91,6 +93,7 @@ public partial class MainWindow
     private void ShowNextWalkFrame()
     {
         PetImage.Source = _activeWalkFrames[_nextWalkFrame];
+        WalkMotion.Step(StepScale, _nextWalkFrame, EffectsActive);
         _nextWalkFrame = (_nextWalkFrame + 1) % _activeWalkFrames.Length;
     }
 }

@@ -70,6 +70,7 @@ public partial class MainWindow
             _poses.PlayParticles(ParticleKind.Stars);
         if (!EffectsActive)
         {
+            WalkMotion.Reset(StepScale);
             ResetPetScale();
             _bubbles.Settle();
         }
