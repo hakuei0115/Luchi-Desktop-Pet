@@ -21,7 +21,8 @@ internal enum DialogueKind
     Full,
     AteRiceBall,
     AteCake,
-    DrankTea
+    DrankTea,
+    HugChick
 }
 
 // 露希的台詞。每種情境有一組，隨機挑一句，同一情境不會連續說同一句。
@@ -30,6 +31,7 @@ internal sealed class PetDialogue
 {
     private static readonly Dictionary<DialogueKind, string[]> Pools = new()
     {
+        [DialogueKind.HugChick] = ["噗噗今天也很軟呢。", "主人，抱著噗噗最安心了。"],
         [DialogueKind.Morning] = ["早安，今天讀哪一頁呢？", "主人早，茶剛泡好喔。"],
         [DialogueKind.Noon] = ["主人，午飯吃了嗎？", "中午了，我們歇一會兒吧。"],
         [DialogueKind.Evening] = ["天色暗了，我陪你坐一會兒。", "傍晚的雲像一小塊蛋糕。"],
@@ -123,6 +125,20 @@ internal sealed class PetDialogue
     };
 
     private readonly Func<int, int> _next;
+    private const int OffPercent = 0, LowPercent = 10, MediumPercent = 25, HighPercent = 40;
+
+    internal static bool ShouldSpeakOnEntry(ChatterFrequency frequency, Func<int, int> next)
+    {
+        int percent = frequency switch
+        {
+            ChatterFrequency.Low => LowPercent,
+            ChatterFrequency.Medium => MediumPercent,
+            ChatterFrequency.High => HighPercent,
+            _ => OffPercent
+        };
+        return percent > 0 && next(100) < percent;
+    }
+
     private readonly Dictionary<DialogueKind, int> _last = [];
 
     public PetDialogue(Func<int, int> next)

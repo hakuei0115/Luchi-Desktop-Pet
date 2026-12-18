@@ -4,6 +4,28 @@ public sealed class PetDialogueTests
 {
     private static readonly DialogueKind[] AllKinds = Enum.GetValues<DialogueKind>();
 
+    [Theory]
+    [InlineData("Off", 0)]
+    [InlineData("Low", 10)]
+    [InlineData("Medium", 25)]
+    [InlineData("High", 40)]
+    public void EntryChanceUsesExactlyTheRequestedPercent(string name, int percent)
+    {
+        var frequency = Enum.Parse<ChatterFrequency>(name);
+        for (int draw = 0; draw < 100; draw++)
+        {
+            int calls = 0;
+            bool speaks = PetDialogue.ShouldSpeakOnEntry(frequency, limit =>
+            {
+                calls++;
+                Assert.Equal(100, limit);
+                return draw;
+            });
+            Assert.Equal(draw < percent, speaks);
+            Assert.Equal(percent == 0 ? 0 : 1, calls);
+        }
+    }
+
     [Fact]
     public void EveryKind_HasAtLeastTwoLines()
     {

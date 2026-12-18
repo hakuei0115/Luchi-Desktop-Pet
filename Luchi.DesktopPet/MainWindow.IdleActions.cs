@@ -37,6 +37,7 @@ public partial class MainWindow
             {
                 IdleActionCatalog.ThinkingSprite => PetSpriteFactory.Create("Assets/luchi-thinking.png",
                     1186, 1327, 22, new Point(598, 1289)),
+                "hug-chick" => _poses.Load(PoseMetrics.HugChick),
                 "sit-rest" => _poses.Load(PoseMetrics.SitRest),
                 "prone-rest" => _poses.Load(PoseMetrics.ProneRest),
                 _ => LoadActionFrame(name)
@@ -85,7 +86,7 @@ public partial class MainWindow
     private void PlayIdleAction()
     {
         int index = IdleActionCatalog.Pick(_lastIdleAction, Random.Shared.Next, IsOnGround(),
-            _machine.TimeUntilReading, _settings.SitRestEnabled, _settings.ProneRestEnabled);
+            _machine.TimeUntilReading, _settings.SitRestEnabled, _settings.ProneRestEnabled, _settings.HugChickEnabled);
 
         _lastIdleAction = index;
         _actionFrames = IdleActionCatalog.Actions[index]
@@ -97,16 +98,28 @@ public partial class MainWindow
         HideSpeechBubble();
         ShowNextActionFrame();
 
+        if (CurrentActionDialogue is { } kind &&
+            PetDialogue.ShouldSpeakOnEntry(_settings.ChatterFrequency, Random.Shared.Next))
+            ShowSpeechBubble(_dialogue.Pick(kind));
+
         _interactionTimer.Interval = TimeSpan.FromMilliseconds(
             _actionFrames.Sum(frame => frame.HoldMilliseconds));
     }
+
+    private DialogueKind? CurrentActionDialogue =>
+        _state == PetState.Interacting && _machine.Interaction == InteractionKind.IdleAction &&
+        _poses.CurrentPose?.Metrics == PoseMetrics.HugChick ? DialogueKind.HugChick : null;
 
     private void SetRestEnabled(PoseMetrics pose, bool enabled)
     {
         if (pose == PoseMetrics.SitRest)
             _settings.SitRestEnabled = enabled;
-        else
+        else if (pose == PoseMetrics.ProneRest)
             _settings.ProneRestEnabled = enabled;
+        else if (pose == PoseMetrics.HugChick)
+            _settings.HugChickEnabled = enabled;
+        else
+            throw new ArgumentOutOfRangeException(nameof(pose));
         _settings.Save();
         if (!enabled && _state == PetState.Interacting && _machine.Interaction == InteractionKind.IdleAction &&
             _poses.CurrentPose?.Metrics == pose)

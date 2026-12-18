@@ -57,6 +57,7 @@ public class PosePresenterTests
     });
 
     [Theory]
+    [InlineData("hug-chick", 575, 330, 410, 405, 960, 1000)]
     [InlineData("sit-rest", 580, 560, 600, 1100, 300, 750)]
     [InlineData("prone-rest", 480, 970, 1015, 765, 100, 200)]
     [InlineData("dragged", 590, 330, 590, 750, 631, 1310)]
@@ -67,6 +68,7 @@ public class PosePresenterTests
     {
         var metrics = pose switch
         {
+            "hug-chick" => PoseMetrics.HugChick,
             "sit-rest" => PoseMetrics.SitRest,
             "prone-rest" => PoseMetrics.ProneRest,
             "dragged" => PoseMetrics.Dragged,
@@ -75,6 +77,8 @@ public class PosePresenterTests
             _ => throw new ArgumentOutOfRangeException(nameof(pose))
         };
         var sprite = PetSpriteFactory.CreatePose(metrics);
+        Assert.Equal(TouchZone.Head, sprite.Hit(metrics.ToCanvas(new Point(headX, headY))));
+        Assert.Equal(TouchZone.Body, sprite.Hit(metrics.ToCanvas(new Point(bodyX, bodyY))));
         foreach (double size in Enum.GetValues<PetSize>().Select(PetSizing.Factor))
         foreach (double dpi in new[] { 96d, 144d, 192d })
         {

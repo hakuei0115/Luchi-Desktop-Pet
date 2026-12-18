@@ -19,6 +19,17 @@ public sealed class PetSettingsTests : IDisposable
     }
 
     [Fact]
+    public void HugChickDefaultsOnInOldFilesAndPersistsOff()
+    {
+        WriteRaw("{}");
+        var settings = PetSettings.Load(SettingsPath);
+        Assert.True(settings.HugChickEnabled);
+        settings.HugChickEnabled = false;
+        settings.Save(SettingsPath);
+        Assert.False(PetSettings.Load(SettingsPath).HugChickEnabled);
+    }
+
+    [Fact]
     public void GazeTrackingEnabled_DefaultsOnAndPersistsOff()
     {
         WriteRaw("{}");

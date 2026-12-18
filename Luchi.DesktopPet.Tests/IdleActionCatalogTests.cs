@@ -2,6 +2,21 @@ namespace Luchi.DesktopPet.Tests;
 
 public sealed class IdleActionCatalogTests
 {
+    [Theory]
+    [InlineData(false, true, 6000, false)]
+    [InlineData(true, false, 6000, false)]
+    [InlineData(true, true, 5999, false)]
+    [InlineData(true, true, 6000, true)]
+    public void HugChickRequiresGroundAndFullWindow(bool grounded, bool enabled, int ms, bool expected)
+    {
+        int pick = IdleActionCatalog.Pick(null, n => n - 1, grounded, TimeSpan.FromMilliseconds(ms),
+            false, false, enabled);
+        Assert.Equal(expected, IdleActionCatalog.Actions[pick][0].Sprite == "hug-chick");
+        var frame = Assert.Single(IdleActionCatalog.Actions.Single(a => a[0].Sprite == "hug-chick"));
+        Assert.Equal(4000, frame.HoldMilliseconds(_ => 0));
+        Assert.Equal(6000, frame.HoldMilliseconds(n => n - 1));
+    }
+
     [Fact]
     public void Pick_ReachesEveryEligibleActionIncludingThinking()
     {
@@ -17,7 +32,7 @@ public sealed class IdleActionCatalogTests
                 {
                     Assert.Equal(eligible.Length, limit);
                     return draw;
-                }, true, TimeSpan.FromMinutes(1), true, true));
+                }, true, TimeSpan.FromMinutes(1), true, true, true));
             Assert.Equal(eligible, picks.Order());
         }
     }
@@ -35,14 +50,14 @@ public sealed class IdleActionCatalogTests
         {
             Assert.Equal(count, limit);
             return draw;
-        }, grounded, TimeSpan.FromMilliseconds(remaining), sit, prone)).ToArray();
+        }, grounded, TimeSpan.FromMilliseconds(remaining), sit, prone, false)).ToArray();
         Assert.Equal(count, picks.Distinct().Count());
         Assert.Equal(grounded && sit && remaining >= 4000, picks.Contains(4));
         Assert.Equal(grounded && prone && remaining >= 6000, picks.Contains(5));
         foreach (int last in Enumerable.Range(0, 6))
             for (int draw = 0; draw < count - (picks.Contains(last) ? 1 : 0); draw++)
                 Assert.NotEqual(last, IdleActionCatalog.Pick(last, _ => draw, grounded,
-                    TimeSpan.FromMilliseconds(remaining), sit, prone));
+                    TimeSpan.FromMilliseconds(remaining), sit, prone, false));
     }
 
     [Theory]

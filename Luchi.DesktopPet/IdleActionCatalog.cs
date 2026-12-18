@@ -8,6 +8,7 @@ internal readonly record struct IdleActionFrame(string Sprite, int MinHoldMs, in
 
 internal static class IdleActionCatalog
 {
+    internal const int HugChickMinMs = 4000, HugChickMaxMs = 6000;
     internal const string ThinkingSprite = "thinking";
 
     internal static IReadOnlyList<IReadOnlyList<IdleActionFrame>> Actions { get; } =
@@ -17,11 +18,12 @@ internal static class IdleActionCatalog
         [new("look-1", 900), new("look-2", 1100), new("look-1", 500)],
         [new(ThinkingSprite, 2000, 3000)],
         [new("sit-rest", 4000)],
-        [new("prone-rest", 6000)]
+        [new("prone-rest", 6000)],
+        [new("hug-chick", HugChickMinMs, HugChickMaxMs)]
     ];
 
     internal static int Pick(int? last, Func<int, int> next, bool grounded, TimeSpan untilReading,
-        bool sitEnabled, bool proneEnabled)
+        bool sitEnabled, bool proneEnabled, bool hugChickEnabled)
     {
         var eligible = Enumerable.Range(0, Actions.Count).Where(index =>
         {
@@ -30,10 +32,11 @@ internal static class IdleActionCatalog
             {
                 "sit-rest" => sitEnabled,
                 "prone-rest" => proneEnabled,
+                "hug-chick" => hugChickEnabled,
                 _ => null
             };
             return enabled == null || (enabled.Value && grounded &&
-                untilReading >= TimeSpan.FromMilliseconds(frame.MinHoldMs));
+                untilReading >= TimeSpan.FromMilliseconds(frame.MaxHoldMs ?? frame.MinHoldMs));
         }).ToArray();
         int previous = Array.IndexOf(eligible, last ?? -1);
         return eligible[NoRepeat.Pick(eligible.Length, previous, next)];

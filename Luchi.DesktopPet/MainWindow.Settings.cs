@@ -111,7 +111,7 @@ public partial class MainWindow
         _settings.ChatterFrequency = frequency;
         if (frequency == ChatterFrequency.Off)
             CancelContextLine();
-        if (frequency == ChatterFrequency.Off && (_dreaming ||
+        if (frequency == ChatterFrequency.Off && (CurrentActionDialogue.HasValue || _dreaming ||
             (_state == PetState.Interacting && _machine.Interaction == InteractionKind.Seeking)))
             HideSpeechBubble();
         _settings.Save();
@@ -233,6 +233,7 @@ public partial class MainWindow
             };
         }
 
+        AddToggle(SettingsMenuItem, "抱雞噗噗", () => _settings.HugChickEnabled, enabled => SetRestEnabled(PoseMetrics.HugChick, enabled));
         AddToggle(SettingsMenuItem, "坐下休息", () => _settings.SitRestEnabled, enabled => SetRestEnabled(PoseMetrics.SitRest, enabled));
         AddToggle(SettingsMenuItem, "趴著休息", () => _settings.ProneRestEnabled, enabled => SetRestEnabled(PoseMetrics.ProneRest, enabled));
         AddToggle(SettingsMenuItem, "被拎起姿勢", () => _settings.DraggedPoseEnabled, SetDraggedPoseEnabled);
@@ -370,6 +371,7 @@ public partial class MainWindow
             };
         }
 
+        AddToggle(settingsItem, "抱雞噗噗", () => _settings.HugChickEnabled, enabled => SetRestEnabled(PoseMetrics.HugChick, enabled));
         AddToggle(settingsItem, "坐下休息", () => _settings.SitRestEnabled, enabled => SetRestEnabled(PoseMetrics.SitRest, enabled));
         AddToggle(settingsItem, "趴著休息", () => _settings.ProneRestEnabled, enabled => SetRestEnabled(PoseMetrics.ProneRest, enabled));
         AddToggle(settingsItem, "被拎起姿勢", () => _settings.DraggedPoseEnabled, SetDraggedPoseEnabled);
